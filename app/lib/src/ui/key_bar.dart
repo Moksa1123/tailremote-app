@@ -113,9 +113,8 @@ class _KeyBarState extends State<KeyBar> {
     final l = L10n.of(context);
     final c = Theme.of(context).colorScheme;
     final os = widget.os;
-    Widget k(String label, String code, {String? spoken, IconData? icon}) => keyAvailable(KeyCombo(code), os)
-        ? _Key(label: label, spoken: spoken, icon: icon, onPressed: () => _key(code))
-        : const SizedBox.shrink();
+    Widget k(String label, String code, {String? spoken, IconData? icon}) =>
+        keyAvailable(KeyCombo(code), os) ? _Key(label: label, spoken: spoken, icon: icon, onPressed: () => _key(code)) : const SizedBox.shrink();
 
     final row1 = <Widget>[
       for (final m in Mod.values) _ModKey(mod: m, os: os, modifiers: widget.modifiers),
@@ -238,7 +237,7 @@ class _Key extends StatelessWidget {
   }
 }
 
-/// Fn、更多鍵：展開開關。
+/// Fn、更多鍵：展開開關。用展開／收起箭頭（不用勾，勾看起來像「已完成」），報讀念「已展開／已收合」。
 class _Toggle extends StatelessWidget {
   const _Toggle({required this.label, required this.value, required this.onChanged});
   final String label;
@@ -246,8 +245,21 @@ class _Toggle extends StatelessWidget {
   final ValueChanged<bool> onChanged;
 
   @override
-  Widget build(BuildContext context) =>
-      FilterChip(label: Text(label), selected: value, onSelected: onChanged, materialTapTargetSize: MaterialTapTargetSize.padded);
+  Widget build(BuildContext context) {
+    final c = Theme.of(context).colorScheme;
+    return MergeSemantics(
+      child: Semantics(
+        expanded: value,
+        child: ActionChip(
+          avatar: Icon(value ? Icons.expand_less_rounded : Icons.expand_more_rounded),
+          label: Text(label),
+          onPressed: () => onChanged(!value),
+          backgroundColor: value ? c.secondaryContainer : null,
+          materialTapTargetSize: MaterialTapTargetSize.padded,
+        ),
+      ),
+    );
+  }
 }
 
 class _ModKey extends StatelessWidget {

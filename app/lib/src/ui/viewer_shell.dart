@@ -75,7 +75,12 @@ class ViewerShellState extends State<ViewerShell> with WidgetsBindingObserver {
   final _handleFocus = FocusNode(debugLabel: 'handle');
   final _toolbarScope = FocusScopeNode(debugLabel: 'toolbar');
   final _handleKey = GlobalKey();
-  late bool _showKeys = widget.showKeysInitially;
+  // 鍵盤列直式、橫式各記各的：直式照 showKeysInitially，橫式預設收起（橫式高度太少，毒舌第三階段必修 2）。
+  late bool _keysPortrait = widget.showKeysInitially;
+  bool _keysLandscape = false;
+  bool _portrait = true;
+  bool get _showKeys => _portrait ? _keysPortrait : _keysLandscape;
+  set _showKeys(bool v) => _portrait ? _keysPortrait = v : _keysLandscape = v;
   bool _toolbarOpen = false;
   HandleSide _side = HandleSide.right;
   double _y = 0.5; // 把手中心在可用高度的比例
@@ -94,7 +99,7 @@ class ViewerShellState extends State<ViewerShell> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    releaseKeys();
+    releaseKeys(); // 保險：正常路徑在 _end／背景時就放過了；這裡 WebView 可能已拆掉，送不到也無妨。
     _hideTimer?.cancel();
     _handleFocus.dispose();
     _toolbarScope.dispose();
@@ -108,7 +113,9 @@ class ViewerShellState extends State<ViewerShell> with WidgetsBindingObserver {
   }
 
   /// 四個修飾鍵放開（不管當下有沒有按著，送了也無害）。
-  Future<void> releaseKeys() => widget.input.keys(releaseAllMods).catchError((_) => false);
+  Future<void> releaseKeys() async {
+    await widget.input.keys(releaseAllMods).catchError((_) => false);
+  }
 
   Future<void> sendCombo(KeyCombo c) => widget.input.keys(strokesFor(c));
 
@@ -123,9 +130,10 @@ class ViewerShellState extends State<ViewerShell> with WidgetsBindingObserver {
     await widget.onReload();
   }
 
-  void _end() {
-    releaseKeys();
-    widget.onEnd();
+  /// 先等放鍵送出（最多 300ms）再結束，免得頁面關掉、WebView 先拆掉，放鍵沒送到。
+  Future<void> _end() async {
+    await releaseKeys().timeout(const Duration(milliseconds: 300), onTimeout: () {});
+    if (mounted) widget.onEnd();
   }
 
   void toggleKeys() => setState(() => _showKeys = !_showKeys);
@@ -159,9 +167,13 @@ class ViewerShellState extends State<ViewerShell> with WidgetsBindingObserver {
   }
 
   void _placeHandle(HandleSide side, HandlePlace place) => setState(() {
-        _side = side;
-        _y = switch (place) { HandlePlace.top => 0.2, HandlePlace.center => 0.5, HandlePlace.bottom => 0.8 };
-      });
+    _side = side;
+    _y = switch (place) {
+      HandlePlace.top => 0.2,
+      HandlePlace.center => 0.5,
+      HandlePlace.bottom => 0.8,
+    };
+  });
 
   void _reportHandle(bool visible) {
     if (widget.onHandleRect == null) return;
@@ -183,8 +195,10 @@ class ViewerShellState extends State<ViewerShell> with WidgetsBindingObserver {
     Widget b(IconData icon, String label, VoidCallback onPressed, {bool selected = false}) => labels
         ? TextButton.icon(onPressed: onPressed, icon: Icon(icon), label: Text(label), style: selected ? _selectedStyle(context) : null)
         : IconButton(tooltip: label, onPressed: onPressed, icon: Icon(icon), isSelected: selected);
+    // 「結束連線」最危險，一律有文字（毒舌第三階段必修 1）。
+    final end = TextButton.icon(onPressed: _end, icon: const Icon(Icons.close_rounded), label: Text(l.viewerEnd));
     return [
-      b(Icons.close_rounded, l.viewerEnd, _end),
+      end,
       b(Icons.keyboard_rounded, l.viewerKeyboard, toggleKeys, selected: _showKeys),
       b(Icons.bolt_rounded, l.viewerShortcuts, widget.onShortcuts),
       b(Icons.refresh_rounded, l.viewerReload, _reload),
@@ -210,10 +224,7 @@ class ViewerShellState extends State<ViewerShell> with WidgetsBindingObserver {
             menuChildren: [
               for (final side in HandleSide.values)
                 for (final place in HandlePlace.values)
-                  MenuItemButton(
-                    onPressed: () => _placeHandle(side, place),
-                    child: Text(l.viewerHandleSide(side.name, place.name)),
-                  ),
+                  MenuItemButton(onPressed: () => _placeHandle(side, place), child: Text(l.viewerHandleSide(side.name, place.name))),
             ],
             child: Text(l.viewerHandlePosition),
           ),
@@ -237,7 +248,10 @@ class ViewerShellState extends State<ViewerShell> with WidgetsBindingObserver {
         bottom: false,
         child: SizedBox(
           height: 56,
-          child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: _buttons(context, labels: w >= 600, handleMode: false)),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: _buttons(context, labels: w >= 600, handleMode: false),
+          ),
         ),
       ),
     );
@@ -248,7 +262,8 @@ class ViewerShellState extends State<ViewerShell> with WidgetsBindingObserver {
     final c = Theme.of(context).colorScheme;
     final mq = MediaQuery.of(context);
     final gestures = mq.systemGestureInsets;
-    final inset = (_side == HandleSide.right ? gestures.right : gestures.left).clamp(Space.l, 64.0) +
+    final inset =
+        (_side == HandleSide.right ? gestures.right : gestures.left).clamp(Space.l, 64.0) +
         (_side == HandleSide.right ? mq.viewPadding.right : mq.viewPadding.left);
     const hh = 64.0;
     final top = (box.maxHeight * _y - hh / 2).clamp(Space.s, box.maxHeight - hh - Space.s);
@@ -261,22 +276,22 @@ class ViewerShellState extends State<ViewerShell> with WidgetsBindingObserver {
       excludeSemantics: true,
       onTap: () => _toolbarOpen ? _closeToolbar() : _openToolbar(),
       child: Focus(
+        focusNode: _handleFocus,
+        onKeyEvent: (_, e) {
+          if (e is KeyDownEvent && (e.logicalKey == LogicalKeyboardKey.enter || e.logicalKey == LogicalKeyboardKey.space)) {
+            _toolbarOpen ? _closeToolbar() : _openToolbar();
+            return KeyEventResult.handled;
+          }
+          return KeyEventResult.ignored;
+        },
+        child: _HandleBody(
+          key: _handleKey,
           focusNode: _handleFocus,
-          onKeyEvent: (_, e) {
-            if (e is KeyDownEvent && (e.logicalKey == LogicalKeyboardKey.enter || e.logicalKey == LogicalKeyboardKey.space)) {
-              _toolbarOpen ? _closeToolbar() : _openToolbar();
-              return KeyEventResult.handled;
-            }
-            return KeyEventResult.ignored;
-          },
-          child: _HandleBody(
-            key: _handleKey,
-            focusNode: _handleFocus,
-            open: _toolbarOpen,
-            pointsLeft: right,
-            onTap: () => _toolbarOpen ? _closeToolbar() : _openToolbar(),
-            onDrag: (dy) => setState(() => _y = ((_y * box.maxHeight + dy) / box.maxHeight).clamp(0.1, 0.9)),
-          ),
+          open: _toolbarOpen,
+          pointsLeft: right,
+          onTap: () => _toolbarOpen ? _closeToolbar() : _openToolbar(),
+          onDrag: (dy) => setState(() => _y = ((_y * box.maxHeight + dy) / box.maxHeight).clamp(0.1, 0.9)),
+        ),
       ),
     );
 
@@ -300,18 +315,23 @@ class ViewerShellState extends State<ViewerShell> with WidgetsBindingObserver {
     );
 
     _reportHandle(true);
-    return Stack(children: [
-      Positioned(
-        top: top,
-        left: right ? null : inset,
-        right: right ? inset : null,
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          if (right && _toolbarOpen) ...[toolbar, const SizedBox(width: Space.s)],
-          handle,
-          if (!right && _toolbarOpen) ...[const SizedBox(width: Space.s), toolbar],
-        ]),
-      ),
-    ]);
+    return Stack(
+      children: [
+        Positioned(
+          top: top,
+          left: right ? null : inset,
+          right: right ? inset : null,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (right && _toolbarOpen) ...[toolbar, const SizedBox(width: Space.s)],
+              handle,
+              if (!right && _toolbarOpen) ...[const SizedBox(width: Space.s), toolbar],
+            ],
+          ),
+        ),
+      ],
+    );
   }
 
   @override
@@ -319,22 +339,27 @@ class ViewerShellState extends State<ViewerShell> with WidgetsBindingObserver {
     final l = L10n.of(context);
     final size = MediaQuery.sizeOf(context);
     final portrait = size.height > size.width;
+    _portrait = portrait;
     if (portrait) _reportHandle(false);
 
     final remote = Semantics(label: l.viewerRemoteLabel(widget.name), child: widget.remote);
-    final body = Column(children: [
-      if (portrait) _portraitBar(context),
-      Expanded(
-        child: LayoutBuilder(
-          builder: (context, box) => Stack(children: [
-            Positioned.fill(child: remote),
-            ...widget.overlays,
-            if (!portrait) Positioned.fill(child: _handleLayer(context, box)),
-          ]),
+    final body = Column(
+      children: [
+        if (portrait) _portraitBar(context),
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, box) => Stack(
+              children: [
+                Positioned.fill(child: remote),
+                ...widget.overlays,
+                if (!portrait) Positioned.fill(child: _handleLayer(context, box)),
+              ],
+            ),
+          ),
         ),
-      ),
-      if (_showKeys) KeyBar(os: widget.os, modifiers: modifiers, onCombo: sendCombo, onText: _sendText),
-    ]);
+        if (_showKeys) KeyBar(os: widget.os, modifiers: modifiers, onCombo: sendCombo, onText: _sendText),
+      ],
+    );
 
     return PopScope(
       canPop: false,

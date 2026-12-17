@@ -42,14 +42,14 @@ class FakeRemoteSurface extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ColoredBox(
-        color: Colors.black,
-        child: Center(
-          child: AspectRatio(
-            aspectRatio: 16 / 10,
-            child: CustomPaint(painter: _DeskPainter(desk)),
-          ),
-        ),
-      );
+    color: Colors.black,
+    child: Center(
+      child: AspectRatio(
+        aspectRatio: 16 / 10,
+        child: CustomPaint(painter: _DeskPainter(desk)),
+      ),
+    ),
+  );
 }
 
 class _DeskPainter extends CustomPainter {
@@ -74,10 +74,14 @@ class _DeskPainter extends CustomPainter {
     }
     canvas.drawRect(r, bg);
     // 一個假視窗＋底部 Dock
-    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(s.width * .25, s.height * .25, s.width * .5, s.height * .45), const Radius.circular(8)),
-        Paint()..color = const Color(0xFFF2F2F2));
-    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(s.width * .15, s.height * .9, s.width * .7, s.height * .07), const Radius.circular(10)),
-        Paint()..color = const Color(0x88FFFFFF));
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(Rect.fromLTWH(s.width * .25, s.height * .25, s.width * .5, s.height * .45), const Radius.circular(8)),
+      Paint()..color = const Color(0xFFF2F2F2),
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(Rect.fromLTWH(s.width * .15, s.height * .9, s.width * .7, s.height * .07), const Radius.circular(10)),
+      Paint()..color = const Color(0x88FFFFFF),
+    );
   }
 
   @override
@@ -97,33 +101,32 @@ Widget harness(
   Desk desk = Desk.photo,
   VoidCallback? onEnd,
   ValueChanged<Rect?>? onHandleRect,
-}) =>
-    MaterialApp(
-      debugShowCheckedModeBanner: false,
-      locale: appLocale,
-      supportedLocales: const [appLocale],
-      localizationsDelegates: appLocalizationsDelegates,
-      theme: buildAppTheme(b),
-      builder: (context, child) => RepaintBoundary(
-        key: _shot,
-        child: MediaQuery(
-          data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale), accessibleNavigation: a11y),
-          child: child!,
-        ),
-      ),
-      home: ViewerShell(
-        key: _shell,
-        name: 'Studio MacBook',
-        remote: FakeRemoteSurface(desk: desk),
-        input: input,
-        os: os,
-        showKeysInitially: keys,
-        onEnd: onEnd ?? () {},
-        onReload: () async {},
-        onShortcuts: () {},
-        onHandleRect: onHandleRect,
-      ),
-    );
+}) => MaterialApp(
+  debugShowCheckedModeBanner: false,
+  locale: appLocale,
+  supportedLocales: const [appLocale],
+  localizationsDelegates: appLocalizationsDelegates,
+  theme: buildAppTheme(b),
+  builder: (context, child) => RepaintBoundary(
+    key: _shot,
+    child: MediaQuery(
+      data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale), accessibleNavigation: a11y),
+      child: child!,
+    ),
+  ),
+  home: ViewerShell(
+    key: _shell,
+    name: 'Studio MacBook',
+    remote: FakeRemoteSurface(desk: desk),
+    input: input,
+    os: os,
+    showKeysInitially: keys,
+    onEnd: onEnd ?? () {},
+    onReload: () async {},
+    onShortcuts: () {},
+    onHandleRect: onHandleRect,
+  ),
+);
 
 void setSize(WidgetTester tester, Size s) {
   tester.view.physicalSize = s * 2;
@@ -161,6 +164,7 @@ Future<void> saveShot(WidgetTester tester, String name) async {
 
 const portrait = Size(393, 852), landscape = Size(852, 393);
 final handle = find.bySemanticsLabel(RegExp('^(顯示|收起)工具列\$'));
+final endBtn = find.widgetWithText(TextButton, '結束連線');
 
 void main() {
   group('工具列與把手（§3.6）', () {
@@ -169,10 +173,11 @@ void main() {
       addTearDown(tester.view.reset);
       await tester.pumpWidget(harness(FakeRemoteInput()));
       await settle(tester);
-      for (final t in ['結束連線', '鍵盤', '快捷鍵', '重新整理', '更多']) {
+      expect(endBtn, findsOneWidget); // 最危險的鍵一律有文字
+      for (final t in ['鍵盤', '快捷鍵', '重新整理', '更多']) {
         expect(find.byTooltip(t), findsOneWidget, reason: t);
       }
-      expect(tester.getTopLeft(find.byTooltip('結束連線')).dy, lessThan(56));
+      expect(tester.getTopLeft(endBtn).dy, lessThan(56));
       expect(handle, findsNothing);
       expect(find.bySemanticsLabel('Studio MacBook 的遠端畫面'), findsOneWidget);
     });
@@ -183,7 +188,7 @@ void main() {
       Rect? reported;
       await tester.pumpWidget(harness(FakeRemoteInput(), onHandleRect: (r) => reported = r));
       await settle(tester);
-      expect(find.byTooltip('結束連線'), findsNothing);
+      expect(endBtn, findsNothing);
       final r = tester.getRect(handle);
       expect(r.width, greaterThanOrEqualTo(48));
       expect(r.height, 64);
@@ -193,11 +198,14 @@ void main() {
 
       await tester.tap(handle);
       await settle(tester);
-      expect(find.byTooltip('結束連線'), findsOneWidget);
+      expect(endBtn, findsOneWidget);
       expect(find.bySemanticsLabel('收起工具列'), findsOneWidget);
+      // 展開的把手不能也是 ✕（會跟旁邊的「結束連線」混淆）：✕ 只有結束連線那一顆，把手是往邊緣的箭頭。
+      expect(find.byIcon(Icons.close_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.chevron_right_rounded), findsOneWidget);
       await tester.tap(handle);
       await settle(tester);
-      expect(find.byTooltip('結束連線'), findsNothing);
+      expect(endBtn, findsNothing);
     });
 
     testWidgets('自動收起：5 秒後收起；開著報讀時不收', (tester) async {
@@ -208,14 +216,14 @@ void main() {
       await tester.tap(handle);
       await settle(tester);
       await tester.pump(const Duration(seconds: 6));
-      expect(find.byTooltip('結束連線'), findsNothing);
+      expect(endBtn, findsNothing);
 
       await tester.pumpWidget(harness(FakeRemoteInput(), a11y: true));
       await settle(tester);
       await tester.tap(handle);
       await settle(tester);
       await tester.pump(const Duration(seconds: 6));
-      expect(find.byTooltip('結束連線'), findsOneWidget);
+      expect(endBtn, findsOneWidget);
     });
 
     testWidgets('把手位置可以用選單改（拖曳的替代方式）', (tester) async {
@@ -235,6 +243,33 @@ void main() {
       expect(r.left, greaterThanOrEqualTo(16));
       expect(r.center.dx, lessThan(landscape.width / 2));
       expect(r.center.dy, lessThan(landscape.height / 2));
+    });
+
+    testWidgets('橫式 852×393：手機沒接鍵盤時鍵盤列預設收起，遠端畫面至少佔 60% 高', (tester) async {
+      setSize(tester, landscape);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(harness(FakeRemoteInput(), keys: true));
+      await settle(tester);
+      expect(_shell.currentState!.showKeys, isFalse);
+      final h = tester.getSize(find.bySemanticsLabel('Studio MacBook 的遠端畫面')).height;
+      expect(h, greaterThanOrEqualTo(landscape.height * 0.6));
+    });
+
+    testWidgets('鍵盤列直式、橫式各記各的', (tester) async {
+      setSize(tester, portrait);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(harness(FakeRemoteInput(), keys: true));
+      await settle(tester);
+      expect(_shell.currentState!.showKeys, isTrue);
+      setSize(tester, landscape);
+      await settle(tester);
+      expect(_shell.currentState!.showKeys, isFalse);
+      _shell.currentState!.toggleKeys();
+      await settle(tester);
+      expect(_shell.currentState!.showKeys, isTrue);
+      setSize(tester, portrait);
+      await settle(tester);
+      expect(_shell.currentState!.showKeys, isTrue);
     });
 
     testWidgets('把手可以上下拖', (tester) async {
@@ -257,13 +292,15 @@ void main() {
       await settle(tester);
       await tester.tap(handle);
       await settle(tester);
+      await tester.tap(find.byTooltip('鍵盤')); // 橫式預設收起，自己打開
+      await settle(tester);
       Future<void> back() async {
         await tester.binding.handlePopRoute();
         await settle(tester);
       }
 
       await back();
-      expect(find.byTooltip('結束連線'), findsNothing);
+      expect(endBtn, findsNothing);
       expect(_shell.currentState!.showKeys, isTrue);
       await back();
       expect(_shell.currentState!.showKeys, isFalse);
@@ -334,9 +371,14 @@ void main() {
 
     testWidgets('遠端是 Mac：隱藏 Insert、PrtSc、Ctrl+Alt+Del；修飾鍵顯示 ⌘', (tester) async {
       await open(tester, os: HostOs.macos);
+      final more = find.widgetWithText(ActionChip, '更多鍵');
+      expect(tester.getSemantics(more), isSemantics(hasExpandedState: true, isExpanded: false));
       await tester.ensureVisible(find.text('更多鍵'));
       await tester.tap(find.text('更多鍵'));
       await settle(tester);
+      // 展開開關用箭頭＋expanded 語意，不是打勾的「已選取」
+      expect(tester.getSemantics(more), isSemantics(hasExpandedState: true, isExpanded: true));
+      expect(find.byIcon(Icons.expand_less_rounded), findsOneWidget);
       expect(find.text('Home'), findsOneWidget);
       expect(find.text('Ins'), findsNothing);
       expect(find.text('PrtSc'), findsNothing);
@@ -434,9 +476,11 @@ void main() {
             if (size.width > size.height) {
               await tester.tap(handle);
               await settle(tester);
+              await tester.tap(find.byTooltip('鍵盤')); // 橫式預設收起；截圖要看鍵盤列開著的樣子
+              await settle(tester);
             }
             await tester.ensureVisible(find.text('更多鍵'));
-      await tester.tap(find.text('更多鍵'));
+            await tester.tap(find.text('更多鍵'));
             await settle(tester);
             expect(tester.takeException(), isNull);
             await saveShot(tester, '${name}_${b.name}_${scale}x');
