@@ -7,6 +7,8 @@
 // 這依賴 TailRemote 檢視器的 DOM（2.1.0／2.2.0 驗證過）；找不到元素時 JS 回傳 false，App 會提示。
 import 'dart:convert';
 
+import 'remote_keys.dart';
+
 enum Mod { ctrl, alt, shift, meta }
 
 /// 一個按鍵組合，例如 Ctrl+Shift+Esc。code 是 DOM KeyboardEvent.code。
@@ -14,8 +16,6 @@ class KeyCombo {
   const KeyCombo(this.code, [this.mods = const []]);
   final String code;
   final List<Mod> mods;
-
-  String toJsCall() => 'window.__remogate&&window.__remogate.combo(${jsonEncode(code)},${jsonEncode(mods.map((m) => m.name).toList())})';
 }
 
 class Shortcut {
@@ -28,10 +28,14 @@ class Shortcut {
 /// 主機作業系統。決定 Ctrl 還是 ⌘、Win 鍵叫什麼。
 enum HostOs { windows, macos, linux }
 
-HostOs hostOsFrom(String? platform) => switch ((platform ?? '').toLowerCase()) {
+HostOs hostOsFrom(String? platform) => hostOsTryFrom(platform) ?? HostOs.windows;
+
+/// 不知道就回 null（鍵盤列用來決定要不要顯示 Ctrl+Alt+Del 等鍵）。
+HostOs? hostOsTryFrom(String? platform) => switch ((platform ?? '').toLowerCase()) {
       'macos' || 'mac' || 'darwin' => HostOs.macos,
       'linux' || 'omarchy' => HostOs.linux,
-      _ => HostOs.windows,
+      'windows' || 'win32' || 'win' => HostOs.windows,
+      _ => null,
     };
 
 String modLabel(Mod m, HostOs os) => switch (m) {
@@ -249,34 +253,25 @@ const String captureJs = r'''
 })();
 ''';
 
-/// 特殊鍵列（手機軟體鍵盤打不出來的鍵）。
-const List<(String, String)> specialKeys = [
-  ('Esc', 'Escape'),
-  ('Tab', 'Tab'),
-  ('↑', 'ArrowUp'),
-  ('↓', 'ArrowDown'),
-  ('←', 'ArrowLeft'),
-  ('→', 'ArrowRight'),
-  ('Enter', 'Enter'),
-  ('⌫', 'Backspace'),
-  ('Del', 'Delete'),
-  ('Home', 'Home'),
-  ('End', 'End'),
-  ('PgUp', 'PageUp'),
-  ('PgDn', 'PageDown'),
-  ('Ins', 'Insert'),
-  ('PrtSc', 'PrintScreen'),
-];
-
 const List<String> functionKeys = ['F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'F10', 'F11', 'F12'];
 
 String textJsCall(String text) => 'window.__remogate?window.__remogate.text(${jsonEncode(text)}):false';
+
+String keysJsCall(List<KeyStroke> strokes) =>
+    'window.__remogate?window.__remogate.keys(${jsonEncode([for (final s in strokes) s.toJson()])}):false';
+
+/// 送進遠端的介面。正式版是 WebView（WebRemoteInput），測試用假的記錄送了什麼。
+abstract class RemoteInput {
+  Future<bool> keys(List<KeyStroke> strokes);
+
+  /// 純文字（走 TailRemote 的文字輸入路徑，可用中文），不套用修飾鍵（第三階段補充 §5-1）。
+  Future<bool> text(String text);
+}
 
 /// 注入到主機頁面的 helper。重複注入沒關係（已存在就跳過）。
 const String bridgeJs = r'''
 (function () {
   if (window.__remogate) return true;
-  var MOD = { ctrl: 'ControlLeft', alt: 'AltLeft', shift: 'ShiftLeft', meta: 'MetaLeft' };
   function keyFor(code) {
     if (/^Key[A-Z]$/.test(code)) return code.slice(3).toLowerCase();
     if (/^Digit\d$/.test(code)) return code.slice(5);
@@ -295,18 +290,13 @@ const String bridgeJs = r'''
     }));
     return true;
   }
-  var SELF = { ControlLeft: 'ctrl', ControlRight: 'ctrl', AltLeft: 'alt', AltRight: 'alt',
-               ShiftLeft: 'shift', ShiftRight: 'shift', MetaLeft: 'meta', MetaRight: 'meta' };
-  function combo(code, mods) {
+  // 事件清單由 App 端的純函式產生（remote_keys.dart）：[1 按下／0 放開, code, ctrl, alt, shift, meta]。
+  function keys(list) {
     if (!stage()) return false;
-    var m = {}, i;
-    for (i = 0; i < mods.length; i++) { m[mods[i]] = true; send('keydown', MOD[mods[i]], m); }
-    var self = SELF[code];
-    if (self) m[self] = true;          // 修飾鍵自己按下時，它的旗標也是 true
-    send('keydown', code, m);
-    if (self) delete m[self];          // 放開時旗標回到 false
-    send('keyup', code, m);
-    for (i = mods.length - 1; i >= 0; i--) { delete m[mods[i]]; send('keyup', MOD[mods[i]], m); }
+    for (var i = 0; i < list.length; i++) {
+      var k = list[i];
+      send(k[0] ? 'keydown' : 'keyup', k[1], { ctrl: k[2], alt: k[3], shift: k[4], meta: k[5] });
+    }
     return true;
   }
   function text(s) {
@@ -316,7 +306,7 @@ const String bridgeJs = r'''
     f.dispatchEvent(new InputEvent('input', { inputType: 'insertText', data: s, bubbles: true }));
     return true;
   }
-  window.__remogate = { combo: combo, text: text, ready: function () { return !!stage(); } };
+  window.__remogate = { keys: keys, text: text, ready: function () { return !!stage(); } };
   return true;
 })();
 ''';

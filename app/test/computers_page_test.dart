@@ -89,22 +89,25 @@ Future<ComputersModel> makeModel(FakeProbe probe, {List<Map<String, Object>>? ho
 final _shot = GlobalKey();
 
 Widget harness(ComputersModel m, {Brightness b = Brightness.light, double scale = 1}) => MaterialApp(
-      debugShowCheckedModeBanner: false,
-      locale: appLocale,
-      supportedLocales: const [appLocale],
-      localizationsDelegates: appLocalizationsDelegates,
-      theme: buildAppTheme(b),
-      builder: (context, child) => RepaintBoundary(
-        key: _shot,
-        child: MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)), child: child!),
-      ),
-      home: ComputersPage(
-        model: m,
-        onOpenHelp: () {},
-        onOpenSettings: () {},
-        viewerBuilder: (e, _) => Scaffold(body: Text('VIEWER ${e.name}')),
-      ),
-    );
+  debugShowCheckedModeBanner: false,
+  locale: appLocale,
+  supportedLocales: const [appLocale],
+  localizationsDelegates: appLocalizationsDelegates,
+  theme: buildAppTheme(b),
+  builder: (context, child) => RepaintBoundary(
+    key: _shot,
+    child: MediaQuery(
+      data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
+      child: child!,
+    ),
+  ),
+  home: ComputersPage(
+    model: m,
+    onOpenHelp: () {},
+    onOpenSettings: () {},
+    viewerBuilder: (e, _) => Scaffold(body: Text('VIEWER ${e.name}')),
+  ),
+);
 
 void setSize(WidgetTester tester, Size s) {
   tester.view.physicalSize = s * 2;
@@ -165,6 +168,28 @@ void main() {
     expect(label([StepKind.portClosed, StepKind.webForbidden]), '可以連線・有 2 個提醒');
   });
 
+  test('Tailscale 卡：全部連不上才警示；有連得上改資訊卡；還在檢查先不顯示；Tailscale 有連就不顯示', () async {
+    Future<ComputersModel> loaded(List<Map<String, Object>> hosts, {bool tailscale = false}) async {
+      final m = await makeModel(probe, hosts: hosts, tailscale: tailscale);
+      while (!m.loaded || m.tailscaleUp == null) {
+        await Future<void>.delayed(Duration.zero);
+      }
+      await Future.wait([for (final h in m.hosts) Future.doWhile(() async => !(m.reports.containsKey(h.id) || m.checking.contains(h.id)))]);
+      await Future<void>.delayed(Duration.zero);
+      return m;
+    }
+
+    expect((await loaded([])).tailscaleNotice, TailscaleNotice.blocking);
+    expect((await loaded([hostsJson[1]])).tailscaleNotice, TailscaleNotice.blocking); // 家裡桌機：找不到
+    expect((await loaded([hostsJson[4]])).tailscaleNotice, isNull); // 會議室：還在檢查
+    final partial = await loaded([hostsJson[0], hostsJson[1]]);
+    expect(partial.reachableCount, 1);
+    expect(partial.tailscaleNotice, TailscaleNotice.partial);
+    partial.dismissPartialNotice();
+    expect(partial.tailscaleNotice, isNull);
+    expect((await loaded([hostsJson[1]], tailscale: true)).tailscaleNotice, isNull);
+  });
+
   group('手機（360 寬）', () {
     testWidgets('清單：五種狀態、報讀整列一句、點列依狀態連線或看原因', (tester) async {
       setSize(tester, const Size(360, 780));
@@ -213,7 +238,10 @@ void main() {
       await settle(tester);
       await tester.tap(find.text('診斷').last);
       await settle(tester);
-      final icon = find.descendant(of: find.ancestor(of: find.text('這台裝置找不到電腦名稱'), matching: find.byType(Row)).first, matching: find.byType(Icon));
+      final icon = find.descendant(
+        of: find.ancestor(of: find.text('這台裝置找不到電腦名稱'), matching: find.byType(Row)).first,
+        matching: find.byType(Icon),
+      );
       expect(tester.widget<Icon>(icon.first).icon, Icons.info_rounded);
       await saveShot(tester, 'detail_fallback_360');
     });
@@ -268,6 +296,21 @@ void main() {
       await saveShot(tester, 'empty_360');
     });
 
+    testWidgets('Tailscale 沒連上但還有電腦連得上：改成可關掉的資訊卡，不說「連不上」', (tester) async {
+      setSize(tester, const Size(360, 780));
+      addTearDown(tester.view.reset);
+      final m = await makeModel(probe, tailscale: false);
+      await tester.pumpWidget(harness(m));
+      await settle(tester);
+      expect(m.tailscaleNotice, TailscaleNotice.partial);
+      expect(find.textContaining('沒有連上'), findsNothing);
+      expect(find.textContaining('這台裝置沒有開 Tailscale', findRichText: true), findsOneWidget);
+      expect(find.textContaining('連到 3 台電腦'), findsOneWidget); // studio、office（備用路線）、nas
+      await tester.tap(find.byTooltip('關閉這則說明'));
+      await settle(tester);
+      expect(find.textContaining('這台裝置沒有開 Tailscale', findRichText: true), findsNothing);
+    });
+
     testWidgets('新增電腦：錯誤用 errorText、警告要按「仍要加入」', (tester) async {
       setSize(tester, const Size(360, 780));
       addTearDown(tester.view.reset);
@@ -290,8 +333,7 @@ void main() {
       await tester.pump();
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await settle(tester);
-      final urlEditable = tester.widget<EditableText>(
-          find.descendant(of: find.byType(TextField).first, matching: find.byType(EditableText)));
+      final urlEditable = tester.widget<EditableText>(find.descendant(of: find.byType(TextField).first, matching: find.byType(EditableText)));
       expect(urlEditable.focusNode.hasPrimaryFocus, isTrue);
 
       await tester.enterText(find.byType(TextField).first, 'http://192.168.1.10:7444');
