@@ -12,6 +12,7 @@ import 'package:remogate/src/remote_input.dart';
 import 'package:remogate/src/remote_keys.dart';
 import 'package:remogate/src/ui/app_theme.dart';
 import 'package:remogate/src/ui/locale.dart';
+import 'package:remogate/src/ui/tokens.dart';
 import 'package:remogate/src/ui/viewer_shell.dart';
 
 class FakeRemoteInput implements RemoteInput {
@@ -100,7 +101,10 @@ Widget harness(
   bool a11y = false,
   Desk desk = Desk.photo,
   VoidCallback? onEnd,
+  VoidCallback? onShortcuts,
   ValueChanged<Rect?>? onHandleRect,
+  EdgeInsets gesture = EdgeInsets.zero,
+  EdgeInsets viewPadding = EdgeInsets.zero,
 }) => MaterialApp(
   debugShowCheckedModeBanner: false,
   locale: appLocale,
@@ -110,7 +114,13 @@ Widget harness(
   builder: (context, child) => RepaintBoundary(
     key: _shot,
     child: MediaQuery(
-      data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale), accessibleNavigation: a11y),
+      data: MediaQuery.of(context).copyWith(
+        textScaler: TextScaler.linear(scale),
+        accessibleNavigation: a11y,
+        systemGestureInsets: gesture,
+        viewPadding: viewPadding,
+        padding: viewPadding,
+      ),
       child: child!,
     ),
   ),
@@ -123,7 +133,7 @@ Widget harness(
     showKeysInitially: keys,
     onEnd: onEnd ?? () {},
     onReload: () async {},
-    onShortcuts: () {},
+    onShortcuts: onShortcuts ?? () {},
     onHandleRect: onHandleRect,
   ),
 );
@@ -165,6 +175,8 @@ Future<void> saveShot(WidgetTester tester, String name) async {
 const portrait = Size(393, 852), landscape = Size(852, 393);
 final handle = find.bySemanticsLabel(RegExp('^(顯示|收起)工具列\$'));
 final endBtn = find.widgetWithText(TextButton, '結束連線');
+final pill = find.bySemanticsLabel('鍵盤列');
+final remote = find.bySemanticsLabel('Studio MacBook 的遠端畫面');
 
 void main() {
   group('工具列與把手（§3.6）', () {
@@ -245,14 +257,84 @@ void main() {
       expect(r.center.dy, lessThan(landscape.height / 2));
     });
 
-    testWidgets('橫式 852×393：手機沒接鍵盤時鍵盤列預設收起，遠端畫面至少佔 60% 高', (tester) async {
+    testWidgets('直式手機：底部只有一條 48dp pill，遠端至少 75% 高', (tester) async {
+      setSize(tester, portrait);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(harness(FakeRemoteInput(), keys: true));
+      await settle(tester);
+      final bar = tester.getRect(pill);
+      expect(bar.height, 48);
+      expect(portrait.height - bar.bottom, lessThanOrEqualTo(Space.xs + 0.5)); // 只剩下方 4dp 間距（＋安全區）
+      expect(tester.getSize(remote).height, greaterThanOrEqualTo(portrait.height * 0.75));
+      expect(find.byType(TextField), findsNothing); // 打字框按 ⌨ 才出現
+    });
+
+    testWidgets('橫式手機：pill 直的放在左側黑邊，遠端畫面全高', (tester) async {
       setSize(tester, landscape);
       addTearDown(tester.view.reset);
       await tester.pumpWidget(harness(FakeRemoteInput(), keys: true));
       await settle(tester);
+      expect(_shell.currentState!.showKeys, isTrue); // 直的 pill 不佔高度，所以橫式也預設打開
+      final bar = tester.getRect(pill);
+      expect(bar.width, 56);
+      expect(bar.left, lessThan(16));
+      final r = tester.getRect(remote);
+      expect(r.height, landscape.height);
+      expect(r.left, greaterThanOrEqualTo(bar.right));
+      // 16:9 的遠端放得下：剩下的寬 ÷ 高 ≥ 16/9
+      expect(r.width / r.height, greaterThanOrEqualTo(16 / 9));
+    });
+
+    testWidgets('橫式左側有鏡頭挖孔與返回手勢區：直的 pill 內縮避開', (tester) async {
+      setSize(tester, landscape);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        harness(FakeRemoteInput(), keys: true, gesture: const EdgeInsets.only(left: 30), viewPadding: const EdgeInsets.only(left: 44)),
+      );
+      await settle(tester);
+      final bar = tester.getRect(pill);
+      expect(bar.left, greaterThanOrEqualTo(44)); // max(手勢 30, 挖孔 44)
+    });
+
+    testWidgets('橫式放不下直的 pill（遠端會被擠小）：退回底部橫的 pill', (tester) async {
+      const narrow = Size(680, 393); // (680 − 56 − 8) ÷ 393 < 16/9
+      setSize(tester, narrow);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(harness(FakeRemoteInput(), keys: true));
+      await settle(tester);
+      final bar = tester.getRect(pill);
+      expect(bar.height, 48);
+      expect(bar.top, greaterThan(narrow.height / 2));
+      expect(tester.getSize(remote).height, greaterThanOrEqualTo(narrow.height * 0.6));
+    });
+
+    testWidgets('橫式按 ⌨：pill 收起，只留打字框那一行；收起鍵盤後 pill 回來', (tester) async {
+      setSize(tester, landscape);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(harness(FakeRemoteInput(), keys: true));
+      await settle(tester);
+      await tester.tap(find.byTooltip('打字'));
+      await settle(tester);
+      expect(pill, findsNothing);
+      expect(find.byType(TextField), findsOneWidget);
+      await tester.tap(find.byTooltip('收起鍵盤'));
+      await settle(tester);
+      expect(find.byType(TextField), findsNothing);
+      expect(tester.getRect(pill).width, 56);
+    });
+
+    testWidgets('晚一點才偵測到實體鍵盤：直式、橫式都跟著收起（使用者沒切過時）', (tester) async {
+      setSize(tester, portrait);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(harness(FakeRemoteInput(), keys: true));
+      await settle(tester);
+      expect(_shell.currentState!.showKeys, isTrue);
+      await tester.pumpWidget(harness(FakeRemoteInput(), keys: false)); // hasKeyboard 非同步回來是 true
+      await settle(tester);
       expect(_shell.currentState!.showKeys, isFalse);
-      final h = tester.getSize(find.bySemanticsLabel('Studio MacBook 的遠端畫面')).height;
-      expect(h, greaterThanOrEqualTo(landscape.height * 0.6));
+      setSize(tester, landscape);
+      await settle(tester);
+      expect(_shell.currentState!.showKeys, isFalse);
     });
 
     testWidgets('鍵盤列直式、橫式各記各的', (tester) async {
@@ -263,13 +345,29 @@ void main() {
       expect(_shell.currentState!.showKeys, isTrue);
       setSize(tester, landscape);
       await settle(tester);
-      expect(_shell.currentState!.showKeys, isFalse);
+      expect(_shell.currentState!.showKeys, isTrue);
       _shell.currentState!.toggleKeys();
       await settle(tester);
-      expect(_shell.currentState!.showKeys, isTrue);
+      expect(_shell.currentState!.showKeys, isFalse);
       setSize(tester, portrait);
       await settle(tester);
       expect(_shell.currentState!.showKeys, isTrue);
+      setSize(tester, landscape);
+      await settle(tester);
+      expect(_shell.currentState!.showKeys, isFalse);
+    });
+
+    testWidgets('平板：維持原本的鍵盤列；橫式大鍵盤列預設收起', (tester) async {
+      setSize(tester, const Size(820, 1180));
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(harness(FakeRemoteInput(), keys: true));
+      await settle(tester);
+      expect(pill, findsOneWidget); // 鍵盤列的語意名稱也是「鍵盤列」
+      expect(find.text('Fn'), findsOneWidget);
+      expect(find.byType(TextField), findsOneWidget); // 平板打字框常駐
+      setSize(tester, const Size(1180, 820));
+      await settle(tester);
+      expect(_shell.currentState!.showKeys, isFalse);
     });
 
     testWidgets('把手可以上下拖', (tester) async {
@@ -283,27 +381,36 @@ void main() {
       expect(tester.getCenter(handle).dy, greaterThan(before + 40)); // 80 扣掉觸控起拖距離
     });
 
-    testWidgets('返回鍵：先收工具列，再收鍵盤列，最後才結束連線', (tester) async {
+    testWidgets('返回鍵：工具列 → 打字框 → 方向盤 → 鍵盤列 → 結束連線', (tester) async {
       setSize(tester, landscape);
       addTearDown(tester.view.reset);
       var ended = 0;
       final input = FakeRemoteInput();
       await tester.pumpWidget(harness(input, keys: true, a11y: true, onEnd: () => ended++));
       await settle(tester);
-      await tester.tap(handle);
+      _shell.currentState!.toggleDpad();
       await settle(tester);
-      await tester.tap(find.byTooltip('鍵盤')); // 橫式預設收起，自己打開
+      await tester.tap(find.byTooltip('打字'));
+      await settle(tester);
+      await tester.tap(handle);
       await settle(tester);
       Future<void> back() async {
         await tester.binding.handlePopRoute();
         await settle(tester);
       }
 
+      final s = _shell.currentState!;
       await back();
       expect(endBtn, findsNothing);
-      expect(_shell.currentState!.showKeys, isTrue);
+      expect(s.typing, isTrue);
       await back();
-      expect(_shell.currentState!.showKeys, isFalse);
+      expect(s.typing, isFalse);
+      expect(s.dpadOpen, isTrue);
+      await back();
+      expect(s.dpadOpen, isFalse);
+      expect(s.showKeys, isTrue);
+      await back();
+      expect(s.showKeys, isFalse);
       expect(ended, 0);
       await back();
       expect(ended, 1);
@@ -311,12 +418,12 @@ void main() {
     });
   });
 
-  group('鍵盤列（§3.7、補充 §5）', () {
-    Future<FakeRemoteInput> open(WidgetTester tester, {HostOs? os = HostOs.windows}) async {
+  group('手機鍵盤 pill（補充 §7）', () {
+    Future<FakeRemoteInput> open(WidgetTester tester, {HostOs? os = HostOs.windows, VoidCallback? onShortcuts}) async {
       setSize(tester, portrait);
       addTearDown(tester.view.reset);
       final input = FakeRemoteInput();
-      await tester.pumpWidget(harness(input, keys: true, os: os));
+      await tester.pumpWidget(harness(input, keys: true, os: os, onShortcuts: onShortcuts));
       await settle(tester);
       return input;
     }
@@ -328,17 +435,20 @@ void main() {
       final ctrl = mod('Control');
       expect(tester.getSemantics(ctrl).value, '未按下');
       await tester.tap(find.text('Ctrl'));
-      await tester.pump();
+      await tester.pump(); // 第一下立刻生效，不等 300ms
       expect(tester.getSemantics(ctrl).value, '下一個鍵套用');
+      await tester.pump(const Duration(milliseconds: 400));
       await tester.tap(find.text('Tab'));
       await tester.pump();
       expect(input.log, ['↓ControlLeft{ctrl}', '↓Tab{ctrl}', '↑Tab{ctrl}', '↑ControlLeft']);
       expect(tester.getSemantics(ctrl).value, '未按下');
     });
 
-    testWidgets('長按鎖住：連按兩個鍵都帶 Ctrl；鎖住時點一下解除', (tester) async {
+    testWidgets('300ms 內點第二下＝鎖住：連按兩個鍵都帶 Ctrl；鎖住時點一下解除', (tester) async {
       final input = await open(tester);
-      await tester.longPress(find.text('Ctrl'));
+      await tester.tap(find.text('Ctrl'));
+      await tester.pump(const Duration(milliseconds: 120));
+      await tester.tap(find.text('Ctrl'));
       await tester.pump();
       expect(tester.getSemantics(mod('Control')).value, '已鎖住');
       await tester.tap(find.text('Esc'));
@@ -351,10 +461,37 @@ void main() {
       expect(tester.getSemantics(mod('Control')).value, '未按下');
     });
 
-    testWidgets('打字框送純文字，不套修飾鍵；修飾鍵開著時有提示', (tester) async {
-      final input = await open(tester);
+    testWidgets('隔超過 300ms 再點＝取消（不是鎖住）', (tester) async {
+      await open(tester);
+      await tester.tap(find.text('Ctrl'));
+      await tester.pump(const Duration(milliseconds: 400));
       await tester.tap(find.text('Ctrl'));
       await tester.pump();
+      expect(tester.getSemantics(mod('Control')).value, '未按下');
+    });
+
+    testWidgets('長按 Ctrl 開快捷鍵面板；報讀提示寫「快捷鍵」，自訂動作可以鎖住', (tester) async {
+      var opened = 0;
+      await open(tester, onShortcuts: () => opened++);
+      await tester.longPress(find.text('Ctrl'));
+      await tester.pump();
+      expect(opened, 1);
+      final node = tester.getSemantics(mod('Control'));
+      expect(node.value, '未按下');
+      expect(node.hintOverrides?.onLongPressHint, '快捷鍵');
+      // 報讀的「鎖住」自訂動作
+      final id = node.getSemanticsData().customSemanticsActionIds!.firstWhere((i) => CustomSemanticsAction.getAction(i)?.label == '鎖住');
+      node.owner!.performAction(node.id, SemanticsAction.customAction, id);
+      await tester.pump();
+      expect(tester.getSemantics(mod('Control')).value, '已鎖住');
+    });
+
+    testWidgets('⌨ 打字框送純文字，不套修飾鍵；修飾鍵開著時有提示', (tester) async {
+      final input = await open(tester);
+      await tester.tap(find.text('Ctrl'));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(find.byTooltip('打字'));
+      await settle(tester);
       expect(find.text('修飾鍵只套用在鍵盤列上的按鍵；打字框送出的是純文字。'), findsOneWidget);
       await tester.enterText(find.byType(TextField), '你好 abc');
       await tester.tap(find.byTooltip('送出文字'));
@@ -363,66 +500,197 @@ void main() {
       expect(input.strokes, isEmpty);
     });
 
-    testWidgets('符號鍵有報讀名稱', (tester) async {
-      await open(tester);
-      expect(find.bySemanticsLabel('上方向鍵'), findsOneWidget);
-      expect(find.bySemanticsLabel('退格鍵'), findsOneWidget);
+    group('方向盤', () {
+      Finder up() => find.bySemanticsLabel('上方向鍵');
+      int ups(FakeRemoteInput i) => i.strokes.where((k) => k.code == 'ArrowUp' && k.down).length;
+
+      Future<FakeRemoteInput> pad(WidgetTester tester) async {
+        final input = await open(tester);
+        await tester.tap(find.byTooltip('方向鍵'));
+        await settle(tester);
+        return input;
+      }
+
+      testWidgets('有報讀名稱；預設在遠端畫面下方的黑邊', (tester) async {
+        await pad(tester);
+        expect(up(), findsOneWidget);
+        expect(find.bySemanticsLabel('退格鍵'), findsOneWidget);
+        final stage = tester.getRect(remote);
+        final videoBottom = stage.center.dy + stage.width / (16 / 9) / 2;
+        expect(tester.getRect(find.bySemanticsLabel('方向鍵')).top, greaterThanOrEqualTo(videoBottom));
+      });
+
+      testWidgets('按住連發、放開就停；每一下都是完整的按下＋放開', (tester) async {
+        final input = await pad(tester);
+        final g = await tester.startGesture(tester.getCenter(up()));
+        await tester.pump(const Duration(milliseconds: 150));
+        expect(ups(input), 1);
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.pump(const Duration(milliseconds: 200));
+        final held = ups(input);
+        expect(held, greaterThan(2));
+        await g.up();
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(ups(input), held);
+        expect(input.log.where((e) => e.contains('ArrowUp')).toList(), [
+          for (var i = 0; i < held; i++) ...['↓ArrowUp', '↑ArrowUp'],
+        ]);
+      });
+
+      testWidgets('手指移出按鍵範圍就停', (tester) async {
+        final input = await pad(tester);
+        final g = await tester.startGesture(tester.getCenter(up()));
+        await tester.pump(const Duration(milliseconds: 600));
+        await g.moveBy(const Offset(0, -80));
+        await tester.pump();
+        final n = ups(input);
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(ups(input), n);
+        await g.up();
+      });
+
+      testWidgets('App 進背景就停', (tester) async {
+        final input = await pad(tester);
+        final g = await tester.startGesture(tester.getCenter(up()));
+        await tester.pump(const Duration(milliseconds: 600));
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+        await tester.pump();
+        final n = ups(input);
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(ups(input), n);
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+        await g.up();
+      });
+
+      testWidgets('旋轉就停', (tester) async {
+        final input = await pad(tester);
+        final g = await tester.startGesture(tester.getCenter(up()));
+        await tester.pump(const Duration(milliseconds: 600));
+        setSize(tester, landscape);
+        await tester.pump();
+        final n = ups(input);
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(ups(input), n);
+        await g.up();
+      });
+
+      testWidgets('關閉方向盤就停', (tester) async {
+        final input = await pad(tester);
+        final g = await tester.startGesture(tester.getCenter(up()));
+        await tester.pump(const Duration(milliseconds: 600));
+        _shell.currentState!.toggleDpad();
+        await tester.pump();
+        final n = ups(input);
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(ups(input), n);
+        expect(_shell.currentState!.dpadOpen, isFalse);
+        await g.up();
+      });
+
+      testWidgets('位置選單（拖曳的替代方式）與拖曳', (tester) async {
+        await pad(tester);
+        final box = find.bySemanticsLabel('方向鍵');
+        await tester.tap(find.byTooltip('方向鍵位置'));
+        await settle(tester);
+        await tester.tap(find.text('左上'));
+        await settle(tester);
+        final stage = tester.getRect(remote);
+        expect(tester.getRect(box).left - stage.left, lessThan(20));
+        expect(tester.getRect(box).top - stage.top, lessThan(20));
+        final before = tester.getRect(box).left;
+        await tester.drag(find.bySemanticsLabel('拖曳移動方向鍵'), const Offset(100, 0));
+        await settle(tester);
+        expect(tester.getRect(box).left, greaterThan(before + 50));
+      });
     });
 
-    testWidgets('遠端是 Mac：隱藏 Insert、PrtSc、Ctrl+Alt+Del；修飾鍵顯示 ⌘', (tester) async {
-      await open(tester, os: HostOs.macos);
+    group('⋯ 更多鍵', () {
+      Future<FakeRemoteInput> more(WidgetTester tester, {HostOs? os = HostOs.windows, VoidCallback? onShortcuts}) async {
+        final input = await open(tester, os: os, onShortcuts: onShortcuts);
+        await tester.tap(find.byTooltip('更多鍵'));
+        await settle(tester);
+        return input;
+      }
+
+      testWidgets('遠端是 Mac：隱藏 Insert、PrtSc、Ctrl+Alt+Del；修飾鍵顯示 ⌘', (tester) async {
+        await more(tester, os: HostOs.macos);
+        expect(find.text('Home'), findsOneWidget);
+        expect(find.text('Ins'), findsNothing);
+        expect(find.text('PrtSc'), findsNothing);
+        expect(find.text('Ctrl+Alt+Del'), findsNothing);
+        expect(find.text('⌘'), findsWidgets);
+        expect(find.bySemanticsLabel('Command'), findsWidgets);
+      });
+
+      testWidgets('不知道作業系統：其他鍵都在，Ctrl+Alt+Del 不顯示', (tester) async {
+        await more(tester, os: null);
+        expect(find.text('Ins'), findsOneWidget);
+        expect(find.text('Ctrl+Alt+Del'), findsNothing);
+      });
+
+      testWidgets('F5；面板裡的修飾鍵可以組合（Alt+F4）', (tester) async {
+        final input = await more(tester);
+        await tester.tap(find.text('F5'));
+        await tester.pump();
+        expect(input.log, ['↓F5', '↑F5']);
+        input.strokes.clear();
+        await tester.tap(find.text('Alt').last);
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.tap(find.text('F4'));
+        await tester.pump();
+        expect(input.log, ['↓AltLeft{alt}', '↓F4{alt}', '↑F4{alt}', '↑AltLeft']);
+      });
+
+      testWidgets('Ctrl+Alt+Del（Windows）：點一下只提示，長按到圓圈填滿才送', (tester) async {
+        final input = await more(tester);
+        final cad = find.text('Ctrl+Alt+Del');
+        await tester.ensureVisible(cad);
+        await settle(tester);
+        await tester.tap(cad);
+        await settle(tester);
+        expect(input.strokes, isEmpty);
+        expect(find.text('長按到圓圈填滿才會送出'), findsOneWidget);
+
+        final g = await tester.startGesture(tester.getCenter(cad));
+        await tester.pump(const Duration(milliseconds: 100)); // 動畫從第一個畫格開始計時
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(input.strokes, isEmpty);
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pump(const Duration(milliseconds: 300));
+        await g.up();
+        await settle(tester);
+        final del = input.strokes.firstWhere((k) => k.code == 'Delete' && k.down);
+        expect(del.toJson(), [1, 'Delete', true, true, false, false]);
+      });
+
+      testWidgets('「更多快捷鍵…」開快捷鍵面板（長按 Ctrl 的同一個面板）', (tester) async {
+        var opened = 0;
+        await more(tester, onShortcuts: () => opened++);
+        final entry = find.text('更多快捷鍵…');
+        await tester.ensureVisible(entry);
+        await settle(tester);
+        await tester.tap(entry);
+        await settle(tester);
+        expect(opened, 1);
+      });
+    });
+
+    testWidgets('平板鍵盤列：Fn 展開 F1–F12；更多鍵是展開開關（箭頭＋expanded 語意）', (tester) async {
+      setSize(tester, const Size(820, 1180));
+      addTearDown(tester.view.reset);
+      final input = FakeRemoteInput();
+      await tester.pumpWidget(harness(input, keys: true));
+      await settle(tester);
       final more = find.widgetWithText(ActionChip, '更多鍵');
       expect(tester.getSemantics(more), isSemantics(hasExpandedState: true, isExpanded: false));
       await tester.ensureVisible(find.text('更多鍵'));
       await tester.tap(find.text('更多鍵'));
       await settle(tester);
-      // 展開開關用箭頭＋expanded 語意，不是打勾的「已選取」
       expect(tester.getSemantics(more), isSemantics(hasExpandedState: true, isExpanded: true));
-      expect(find.byIcon(Icons.expand_less_rounded), findsOneWidget);
-      expect(find.text('Home'), findsOneWidget);
-      expect(find.text('Ins'), findsNothing);
-      expect(find.text('PrtSc'), findsNothing);
-      expect(find.text('Ctrl+Alt+Del'), findsNothing);
-      expect(find.text('⌘'), findsOneWidget);
-      expect(find.bySemanticsLabel('Command'), findsOneWidget);
-    });
-
-    testWidgets('不知道作業系統：其他鍵都在，Ctrl+Alt+Del 不顯示', (tester) async {
-      await open(tester, os: null);
-      await tester.ensureVisible(find.text('更多鍵'));
-      await tester.tap(find.text('更多鍵'));
-      await settle(tester);
-      expect(find.text('Ins'), findsOneWidget);
-      expect(find.text('Ctrl+Alt+Del'), findsNothing);
-    });
-
-    testWidgets('Ctrl+Alt+Del（Windows）：點一下只提示，長按到圓圈填滿才送', (tester) async {
-      final input = await open(tester);
-      await tester.ensureVisible(find.text('更多鍵'));
-      await tester.tap(find.text('更多鍵'));
-      await settle(tester);
-      final cad = find.text('Ctrl+Alt+Del');
-      await tester.ensureVisible(cad);
-      await settle(tester);
-      await tester.tap(cad);
-      await settle(tester);
-      expect(input.strokes, isEmpty);
-      expect(find.text('長按到圓圈填滿才會送出'), findsOneWidget);
-
-      final g = await tester.startGesture(tester.getCenter(cad));
-      await tester.pump(const Duration(milliseconds: 100)); // 動畫從第一個畫格開始計時
-      await tester.pump(const Duration(milliseconds: 500));
-      expect(input.strokes, isEmpty);
-      await tester.pump(const Duration(milliseconds: 300));
-      await tester.pump(const Duration(milliseconds: 300));
-      await g.up();
-      await settle(tester);
-      final del = input.strokes.firstWhere((k) => k.code == 'Delete' && k.down);
-      expect(del.toJson(), [1, 'Delete', true, true, false, false]);
-    });
-
-    testWidgets('Fn 展開 F1–F12', (tester) async {
-      final input = await open(tester);
       await tester.ensureVisible(find.text('Fn'));
       await tester.tap(find.text('Fn'));
       await settle(tester);
@@ -440,7 +708,7 @@ void main() {
       final input = FakeRemoteInput();
       await tester.pumpWidget(harness(input, keys: true));
       await settle(tester);
-      await tester.longPress(find.text('Shift'));
+      await tester.longPress(find.text('Alt'));
       await tester.tap(find.text('Tab'));
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
@@ -465,7 +733,12 @@ void main() {
   });
 
   group('實際畫面：直／橫 × 淺深 × 字級 2x 沒有溢位', () {
-    for (final (name, size) in [('portrait', portrait), ('landscape', landscape), ('tablet', const Size(1180, 820))]) {
+    for (final (name, size) in [
+      ('portrait', portrait),
+      ('landscape', landscape),
+      ('tablet', const Size(1180, 820)),
+      ('tabletPortrait', const Size(820, 1180)),
+    ]) {
       for (final b in Brightness.values) {
         for (final scale in [1.0, 2.0]) {
           testWidgets('$name ${b.name} ${scale}x', (tester) async {
@@ -473,17 +746,43 @@ void main() {
             addTearDown(tester.view.reset);
             await tester.pumpWidget(harness(FakeRemoteInput(), keys: true, b: b, scale: scale, a11y: true));
             await settle(tester);
+            final phone = size.shortestSide < 600;
+            final tag = '${name}_${b.name}_${scale}x';
+            if (!phone) {
+              if (!_shell.currentState!.showKeys) _shell.currentState!.toggleKeys();
+              await settle(tester);
+              await tester.ensureVisible(find.text('更多鍵'));
+              await tester.tap(find.text('更多鍵'));
+              await settle(tester);
+              expect(tester.takeException(), isNull);
+              await saveShot(tester, tag);
+              return;
+            }
             if (size.width > size.height) {
               await tester.tap(handle);
               await settle(tester);
-              await tester.tap(find.byTooltip('鍵盤')); // 橫式預設收起；截圖要看鍵盤列開著的樣子
-              await settle(tester);
             }
-            await tester.ensureVisible(find.text('更多鍵'));
-            await tester.tap(find.text('更多鍵'));
+            await tester.tap(find.text('Ctrl'));
+            await tester.pump(const Duration(milliseconds: 400));
+            expect(tester.takeException(), isNull);
+            await saveShot(tester, tag);
+
+            await tester.tap(find.byTooltip('方向鍵'));
             await settle(tester);
             expect(tester.takeException(), isNull);
-            await saveShot(tester, '${name}_${b.name}_${scale}x');
+            await saveShot(tester, '${tag}_dpad');
+
+            await tester.tap(find.byTooltip('打字'));
+            await settle(tester);
+            expect(tester.takeException(), isNull);
+            await saveShot(tester, '${tag}_typing');
+            await tester.tap(find.byTooltip('收起鍵盤'));
+            await settle(tester);
+
+            await tester.tap(find.byTooltip('更多鍵'));
+            await settle(tester);
+            expect(tester.takeException(), isNull);
+            await saveShot(tester, '${tag}_more');
           });
         }
       }

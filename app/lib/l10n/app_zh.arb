@@ -244,5 +244,17 @@
   "keyTypeHint": "在這裡打字再送出（可用中文輸入法）",
   "keyEnterAfter": "送出後按 Enter",
   "keySendText": "送出文字",
-  "keyBarLabel": "鍵盤列"
+  "keyBarLabel": "鍵盤列",
+  "keyDpad": "方向鍵",
+  "keyDpadClose": "關閉方向鍵",
+  "keyDpadPosition": "方向鍵位置",
+  "keyDpadMove": "拖曳移動方向鍵",
+  "keyCorner": "{corner, select, topLeft{左上} topRight{右上} bottomLeft{左下} other{右下}}",
+  "@keyCorner": {"placeholders": {"corner": {"type": "String"}}},
+  "keyShowKeyboard": "打字",
+  "keyHideKeyboard": "收起鍵盤",
+  "keyFunctionKeys": "功能鍵",
+  "keyNavKeys": "編輯與移動",
+  "keySystemKeys": "系統",
+  "keyMoreShortcuts": "更多快捷鍵…"
 }

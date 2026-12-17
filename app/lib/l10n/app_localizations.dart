@@ -1328,6 +1328,72 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'鍵盤列'**
   String get keyBarLabel;
+
+  /// No description provided for @keyDpad.
+  ///
+  /// In zh, this message translates to:
+  /// **'方向鍵'**
+  String get keyDpad;
+
+  /// No description provided for @keyDpadClose.
+  ///
+  /// In zh, this message translates to:
+  /// **'關閉方向鍵'**
+  String get keyDpadClose;
+
+  /// No description provided for @keyDpadPosition.
+  ///
+  /// In zh, this message translates to:
+  /// **'方向鍵位置'**
+  String get keyDpadPosition;
+
+  /// No description provided for @keyDpadMove.
+  ///
+  /// In zh, this message translates to:
+  /// **'拖曳移動方向鍵'**
+  String get keyDpadMove;
+
+  /// No description provided for @keyCorner.
+  ///
+  /// In zh, this message translates to:
+  /// **'{corner, select, topLeft{左上} topRight{右上} bottomLeft{左下} other{右下}}'**
+  String keyCorner(String corner);
+
+  /// No description provided for @keyShowKeyboard.
+  ///
+  /// In zh, this message translates to:
+  /// **'打字'**
+  String get keyShowKeyboard;
+
+  /// No description provided for @keyHideKeyboard.
+  ///
+  /// In zh, this message translates to:
+  /// **'收起鍵盤'**
+  String get keyHideKeyboard;
+
+  /// No description provided for @keyFunctionKeys.
+  ///
+  /// In zh, this message translates to:
+  /// **'功能鍵'**
+  String get keyFunctionKeys;
+
+  /// No description provided for @keyNavKeys.
+  ///
+  /// In zh, this message translates to:
+  /// **'編輯與移動'**
+  String get keyNavKeys;
+
+  /// No description provided for @keySystemKeys.
+  ///
+  /// In zh, this message translates to:
+  /// **'系統'**
+  String get keySystemKeys;
+
+  /// No description provided for @keyMoreShortcuts.
+  ///
+  /// In zh, this message translates to:
+  /// **'更多快捷鍵…'**
+  String get keyMoreShortcuts;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

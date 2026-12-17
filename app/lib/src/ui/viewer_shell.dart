@@ -5,7 +5,11 @@
 //   把手可上下拖，也可在「更多 › 把手位置」選（拖曳的替代方式）；點一下展開工具列，再點或按 Esc 收起。
 // - 自動收起（5 秒）只在：沒開報讀、沒接實體鍵盤、焦點不在工具列內。收起時焦點回把手。
 // - App 進背景、關閉畫面、重新整理之前，送一次四個修飾鍵放開，避免遠端卡鍵（§5-2）。
+// - 鍵盤（第三階段補充 §7，參考 Orca）：手機用 48dp pill；直式在底部，橫式直的放在左側黑邊
+//   （內縮避開返回手勢區與鏡頭挖孔，放不下才退回底部）。按 ⌨ 才出現打字框；橫式打字時只留打字框那一行。
+//   平板（isPhone 為假）維持原本的鍵盤列。
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -15,6 +19,7 @@ import '../remote_input.dart';
 import '../remote_keys.dart';
 import 'app_theme.dart';
 import 'key_bar.dart';
+import 'key_pill.dart';
 import 'tokens.dart';
 
 enum HandleSide { left, right }
@@ -75,12 +80,27 @@ class ViewerShellState extends State<ViewerShell> with WidgetsBindingObserver {
   final _handleFocus = FocusNode(debugLabel: 'handle');
   final _toolbarScope = FocusScopeNode(debugLabel: 'toolbar');
   final _handleKey = GlobalKey();
-  // 鍵盤列直式、橫式各記各的：直式照 showKeysInitially，橫式預設收起（橫式高度太少，毒舌第三階段必修 2）。
-  late bool _keysPortrait = widget.showKeysInitially;
-  bool _keysLandscape = false;
-  bool _portrait = true;
-  bool get _showKeys => _portrait ? _keysPortrait : _keysLandscape;
+  // 鍵盤列直式、橫式各記各的。直式照 showKeysInitially；橫式：手機的直 pill 不佔高度，所以也照 showKeysInitially，
+  // 平板橫式的大鍵盤列太高，預設收起（毒舌第三階段必修 2）。
+  bool? _keysPortrait; // null＝使用者沒切過，跟著 showKeysInitially（實體鍵盤是非同步偵測到的，要能跟上）
+  bool? _keysLandscape;
+  bool _portrait = true, _phone = true;
+  bool get _showKeys => _portrait ? (_keysPortrait ?? widget.showKeysInitially) : (_keysLandscape ?? (_phone && widget.showKeysInitially));
   set _showKeys(bool v) => _portrait ? _keysPortrait = v : _keysLandscape = v;
+
+  /// 按了 ⌨：打字框出現。系統鍵盤被收掉（例如按返回）時跟著收。
+  bool _typing = false, _sawInset = false;
+
+  /// 浮動方向盤：開關、直式／橫式各自的位置（左上角，在遠端區域內的座標；null＝預設位置）。
+  bool _dpad = false;
+  final Map<bool, Offset?> _padPos = {true: null, false: null};
+
+  /// 加一＝要求方向盤停止連發（進背景、旋轉）。
+  /// 背景時不會再畫下一格，所以不能靠重建停止，要直接通知（測試抓到的坑）。
+  final _stopRepeat = ValueNotifier<int>(0);
+
+  /// 拿不到遠端畫面實際比例時假設 16:9（Mac 常見 16:10 黑邊更寬，所以偏保守）。
+  static const assumedRemoteAspect = 16 / 9;
   bool _toolbarOpen = false;
   HandleSide _side = HandleSide.right;
   double _y = 0.5; // 把手中心在可用高度的比例
@@ -89,6 +109,8 @@ class ViewerShellState extends State<ViewerShell> with WidgetsBindingObserver {
 
   bool get showKeys => _showKeys;
   bool get toolbarOpen => _toolbarOpen;
+  bool get typing => _typing;
+  bool get dpadOpen => _dpad;
 
   @override
   void initState() {
@@ -104,12 +126,16 @@ class ViewerShellState extends State<ViewerShell> with WidgetsBindingObserver {
     _handleFocus.dispose();
     _toolbarScope.dispose();
     modifiers.dispose();
+    _stopRepeat.dispose();
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) releaseKeys();
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
+      releaseKeys();
+      _stopRepeat.value++;
+    }
   }
 
   /// 四個修飾鍵放開（不管當下有沒有按著，送了也無害）。
@@ -137,6 +163,65 @@ class ViewerShellState extends State<ViewerShell> with WidgetsBindingObserver {
   }
 
   void toggleKeys() => setState(() => _showKeys = !_showKeys);
+
+  void toggleDpad() => setState(() {
+    _dpad = !_dpad;
+    _stopRepeat.value++;
+  });
+
+  void _openTyping() => setState(() {
+    _typing = true;
+    _sawInset = false;
+  });
+
+  void _closeTyping() {
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() => _typing = false);
+  }
+
+  void _more() => showMoreKeys(context, os: widget.os, modifiers: modifiers, onCombo: sendCombo, onShortcuts: widget.onShortcuts);
+
+  Offset _defaultPad(Size box, bool portrait) {
+    const s = DirectionPad.size;
+    if (portrait) {
+      // 直式：遠端畫面（假設 16:9、上下置中）下方的黑邊，靠右；避開 TailRemote 下方中間的滑鼠鍵。
+      final videoH = box.width / assumedRemoteAspect;
+      return Offset(box.width - s - Space.s, (box.height + videoH) / 2 + Space.s);
+    }
+    // 橫式：右下（把手在右側中間，不重疊）。
+    return Offset(box.width - s - Space.s, box.height - s - Space.s);
+  }
+
+  Offset _clampPad(Offset o, Size box) {
+    const s = DirectionPad.size;
+    return Offset(o.dx.clamp(0.0, math.max(0.0, box.width - s)), o.dy.clamp(0.0, math.max(0.0, box.height - s)));
+  }
+
+  Offset _corner(PadCorner c, Size box) {
+    const s = DirectionPad.size, m = Space.s;
+    return switch (c) {
+      PadCorner.topLeft => const Offset(m, m),
+      PadCorner.topRight => Offset(box.width - s - m, m),
+      PadCorner.bottomLeft => Offset(m, box.height - s - m),
+      PadCorner.bottomRight => Offset(box.width - s - m, box.height - s - m),
+    };
+  }
+
+  Widget _padLayer(Size box) {
+    final p = _portrait;
+    final pos = _clampPad(_padPos[p] ?? _defaultPad(box, p), box);
+    return Positioned(
+      left: pos.dx,
+      top: pos.dy,
+      child: DirectionPad(
+        stopSignal: _stopRepeat,
+        onKey: (code) => sendKey(modifiers, code, sendCombo),
+        onClose: toggleDpad,
+        onDrag: (d) => setState(() => _padPos[p] = _clampPad(pos + d, box)),
+        onPlace: (c) => setState(() => _padPos[p] = _corner(c, box)),
+      ),
+    );
+  }
 
   // ---------- 把手與工具列 ----------
 
@@ -337,29 +422,109 @@ class ViewerShellState extends State<ViewerShell> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final l = L10n.of(context);
-    final size = MediaQuery.sizeOf(context);
+    final mq = MediaQuery.of(context);
+    final size = mq.size;
     final portrait = size.height > size.width;
+    if (portrait != _portrait) _stopRepeat.value++; // 旋轉：方向盤停止連發
     _portrait = portrait;
+    _phone = isPhoneSize(size);
     if (portrait) _reportHandle(false);
 
+    // 系統鍵盤被收掉（返回鍵）時，打字框跟著收。
+    if (_typing) {
+      if (mq.viewInsets.bottom > 0) {
+        _sawInset = true;
+      } else if (_sawInset) {
+        _sawInset = false;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && _typing) setState(() => _typing = false);
+        });
+      }
+    }
+
     final remote = Semantics(label: l.viewerRemoteLabel(widget.name), child: widget.remote);
-    final body = Column(
-      children: [
-        if (portrait) _portraitBar(context),
-        Expanded(
-          child: LayoutBuilder(
-            builder: (context, box) => Stack(
-              children: [
-                Positioned.fill(child: remote),
-                ...widget.overlays,
-                if (!portrait) Positioned.fill(child: _handleLayer(context, box)),
-              ],
-            ),
-          ),
-        ),
-        if (_showKeys) KeyBar(os: widget.os, modifiers: modifiers, onCombo: sendCombo, onText: _sendText),
-      ],
+    final stage = LayoutBuilder(
+      builder: (context, box) => Stack(
+        children: [
+          Positioned.fill(child: remote),
+          ...widget.overlays,
+          if (!portrait) Positioned.fill(child: _handleLayer(context, box)),
+          if (_phone && _dpad) _padLayer(box.biggest),
+        ],
+      ),
     );
+
+    Widget pill(Axis axis) => KeyPill(
+      axis: axis,
+      os: widget.os,
+      modifiers: modifiers,
+      onCombo: sendCombo,
+      onShortcuts: widget.onShortcuts,
+      dpadOpen: _dpad,
+      onDpad: toggleDpad,
+      onKeyboard: _openTyping,
+      onMore: _more,
+    );
+    Widget bottomPill() => Padding(
+      padding: EdgeInsets.fromLTRB(
+        Space.xs + mq.viewPadding.left,
+        Space.xs,
+        Space.xs + mq.viewPadding.right,
+        Space.xs + (_typing ? 0 : mq.viewPadding.bottom),
+      ),
+      child: pill(Axis.horizontal),
+    );
+    final composer = Composer(onText: _sendText, onClose: _closeTyping, modifiers: modifiers);
+
+    final Widget body;
+    if (!_phone) {
+      body = Column(
+        children: [
+          if (portrait) _portraitBar(context),
+          Expanded(child: stage),
+          if (_showKeys) KeyBar(os: widget.os, modifiers: modifiers, onCombo: sendCombo, onText: _sendText, onShortcuts: widget.onShortcuts),
+        ],
+      );
+    } else if (portrait) {
+      body = Column(
+        children: [
+          _portraitBar(context),
+          Expanded(child: stage),
+          if (_typing) composer,
+          if (_showKeys) bottomPill(),
+        ],
+      );
+    } else if (_typing) {
+      // 橫式打字：畫面只剩鍵盤上方一點，pill 先收起，只留打字框那一行（§7.5-3）。
+      body = Column(
+        children: [
+          Expanded(child: stage),
+          SafeArea(top: false, bottom: false, child: composer),
+        ],
+      );
+    } else if (_showKeys) {
+      // 直的 pill 放左側黑邊，內縮避開返回手勢區與鏡頭挖孔（§7.5-2）。
+      final inset = math.max(mq.systemGestureInsets.left, mq.viewPadding.left);
+      final fits = (size.width - KeyPill.railWidth - inset - Space.s) / size.height >= assumedRemoteAspect;
+      body = fits
+          ? Row(
+              children: [
+                Padding(
+                  padding: EdgeInsets.fromLTRB(inset + Space.xs, Space.xs + mq.viewPadding.top, Space.xs, Space.xs + mq.viewPadding.bottom),
+                  child: pill(Axis.vertical),
+                ),
+                Expanded(child: stage),
+              ],
+            )
+          : Column(
+              children: [
+                Expanded(child: stage),
+                bottomPill(),
+              ],
+            );
+    } else {
+      body = stage;
+    }
 
     return PopScope(
       canPop: false,
@@ -367,6 +532,10 @@ class ViewerShellState extends State<ViewerShell> with WidgetsBindingObserver {
         if (didPop) return;
         if (_toolbarOpen) {
           _closeToolbar();
+        } else if (_typing) {
+          _closeTyping();
+        } else if (_dpad) {
+          toggleDpad();
         } else if (_showKeys) {
           setState(() => _showKeys = false);
         } else {
