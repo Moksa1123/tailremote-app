@@ -422,7 +422,8 @@ class L10nZh extends L10n {
   String get stepMagicNotFound => 'Tailscale 也找不到這台電腦';
 
   @override
-  String get hintStepMagicNotFound => 'Tailscale 沒開、名稱打錯，或 tailnet 沒啟用名稱服務。';
+  String get hintStepMagicNotFound =>
+      '常見原因：手機 Tailscale 的「應用程式分流」把這個 App 排除了（到 Tailscale 設定關掉分流或把本 App 加進去，再重開本 App）；也可能是 Tailscale 沒開、名稱打錯，或 tailnet 沒啟用名稱服務。';
 
   @override
   String get detailStepMagicNotFound =>
