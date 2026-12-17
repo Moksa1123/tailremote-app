@@ -23,9 +23,12 @@ final banned = <RegExp, String>{
   RegExp(r'重新載入|\breload\b', caseSensitive: false): '重新整理',
 };
 
-/// 只能出現在「詳細資料」類字串的技術詞（key 以 detail 開頭，或列在 [technicalAllowed]）。
-final technical = RegExp(r'\b(TLS|ACL|P2P|token|DNS|MagicDNS|IP)\b|HTTP \d{3}', caseSensitive: false);
+/// 只能出現在「詳細資料」類字串的技術詞。
+/// 允許的地方：key 以 detail 開頭（詳細資料）、url 開頭（網址格式錯誤，本來就得講網址）、或列在 [technicalAllowed]。
+/// 「私人 DNS」是 Android 設定的名稱，使用者要照著找，所以不算。
+final technical = RegExp(r'\b(TLS|ACL|P2P|token|(?<!私人 )DNS|MagicDNS|IP)\b|HTTP \d{3}', caseSensitive: false);
 const technicalAllowed = {'fallbackRouteExplain'};
+const technicalAllowedPrefixes = ['detail', 'url'];
 
 const _cjk = r'[\u3400-\u9fff]';
 
@@ -39,7 +42,7 @@ List<String> checkArbValue(String key, String value) {
     final m = re.firstMatch(value);
     if (m != null) problems.add('$key：「${m[0]}」改用「$use」');
   });
-  if (!key.startsWith('detail') && !technicalAllowed.contains(key) && technical.hasMatch(value)) {
+  if (!technicalAllowedPrefixes.any(key.startsWith) && !technicalAllowed.contains(key) && technical.hasMatch(value)) {
     problems.add('$key：技術詞只放在詳細資料');
   }
   final s = spacing.firstMatch(value);

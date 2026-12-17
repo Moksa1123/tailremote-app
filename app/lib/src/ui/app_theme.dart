@@ -187,16 +187,37 @@ ThemeData buildAppTheme(Brightness b) {
 }
 
 /// 給自己畫的可操作元件（清單列、按鍵）用的焦點框：2dp primary，與元件相隔 2dp。
-class FocusRing extends StatelessWidget {
+/// 跟 Material 按鈕一樣，只在鍵盤操作時（highlightMode＝traditional）顯示；用手指或滑鼠點的不顯示。
+class FocusRing extends StatefulWidget {
   const FocusRing({super.key, required this.focused, required this.child, this.radius = Radii.list});
   final bool focused;
   final Widget child;
   final double radius;
 
   @override
+  State<FocusRing> createState() => _FocusRingState();
+}
+
+class _FocusRingState extends State<FocusRing> {
+  @override
+  void initState() {
+    super.initState();
+    FocusManager.instance.addHighlightModeListener(_onMode);
+  }
+
+  @override
+  void dispose() {
+    FocusManager.instance.removeHighlightModeListener(_onMode);
+    super.dispose();
+  }
+
+  void _onMode(FocusHighlightMode _) => setState(() {});
+
+  @override
   Widget build(BuildContext context) {
-    if (!focused) return child;
-    return CustomPaint(foregroundPainter: _RingPainter(Theme.of(context).colorScheme.primary, radius), child: child);
+    final keyboard = FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
+    if (!widget.focused || !keyboard) return widget.child;
+    return CustomPaint(foregroundPainter: _RingPainter(Theme.of(context).colorScheme.primary, widget.radius), child: widget.child);
   }
 }
 

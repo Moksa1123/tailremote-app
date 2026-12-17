@@ -23,8 +23,10 @@ void main() {
     });
 
     test('https 擋 IP 和短名稱', () {
-      expect(parseHostInput('https://100.64.1.2:7443').error, contains('不能用 IP'));
-      expect(validateHost('my-pc').error, contains('短名稱'));
+      expect(parseHostInput('https://100.64.1.2:7443').error, UrlIssue.httpsWithIp);
+      final short = validateHost('my-pc');
+      expect(short.error, UrlIssue.shortName);
+      expect(short.subject, 'my-pc');
     });
 
     test('直連模式只接受私有／Tailscale IPv4', () {
@@ -32,17 +34,17 @@ void main() {
       expect(r.mode, HostMode.direct);
       expect(r.port, 7444);
       expect(parseHostInput('http://192.168.1.10:7444').mode, HostMode.direct);
-      expect(parseHostInput('http://8.8.8.8:7444').error, contains('私有網段'));
-      expect(parseHostInput('http://$fqdn:7444').error, contains('私有網段'));
+      expect(parseHostInput('http://8.8.8.8:7444').error, UrlIssue.httpNeedsPrivateIp);
+      expect(parseHostInput('http://$fqdn:7444').error, UrlIssue.httpNeedsPrivateIp);
       expect(isTailscaleIpv4('100.127.0.1'), isTrue);
       expect(isTailscaleIpv4('100.128.0.1'), isFalse);
       expect(isPrivateIpv4('010.0.0.1'), isFalse);
     });
 
     test('含 token 或帳密的網址一律拒絕', () {
-      expect(parseHostInput('http://100.64.1.2:7444/?token=abc').error, contains('token'));
-      expect(parseHostInput('http://100.64.1.2:7444/T/abc').error, contains('token'));
-      expect(parseHostInput('https://user:pw@$fqdn').error, contains('帳號密碼'));
+      expect(parseHostInput('http://100.64.1.2:7444/?token=abc').error, UrlIssue.hasToken);
+      expect(parseHostInput('http://100.64.1.2:7444/T/abc').error, UrlIssue.tokenLink);
+      expect(parseHostInput('https://user:pw@$fqdn').error, UrlIssue.hasCredentials);
     });
 
     test('序列化只留白名單欄位', () {

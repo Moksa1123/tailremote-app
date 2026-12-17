@@ -38,15 +38,46 @@ class HostEntry {
   }
 }
 
-class ParseResult {
-  const ParseResult.error(String this.error) : host = '', port = 0, mode = HostMode.tailscale, warnings = const [];
-  const ParseResult.ok(this.host, this.port, this.mode, this.warnings) : error = null;
+/// 網址的問題。文字由介面層依代碼查 L10n（lib/src/ui/text.dart），這裡不放介面文字。
+enum UrlIssue {
+  // 錯誤（不能加入）
+  empty,
+  unparseable,
+  hasCredentials,
+  hasToken,
+  tokenLink,
+  badScheme,
+  httpNeedsPrivateIp,
+  badPort,
+  httpsWithIp,
+  badHostname,
+  shortName, // subject＝輸入的短名稱
+  // 警告（可以仍要加入）
+  directPlainHttp,
+  directLanIp,
+  notTsNet,
+  missingTailnet,
+  httpsOnDirectPort,
+}
 
-  final String? error;
+class ParseResult {
+  const ParseResult.error(UrlIssue this.error, [this.subject = ''])
+      : host = '',
+        port = 0,
+        mode = HostMode.tailscale,
+        warnings = const [];
+  const ParseResult.ok(this.host, this.port, this.mode, this.warnings)
+      : error = null,
+        subject = '';
+
+  final UrlIssue? error;
+
+  /// 錯誤訊息要帶的輸入片段（例如短名稱）。
+  final String subject;
   final String host;
   final int port;
   final HostMode mode;
-  final List<String> warnings;
+  final List<UrlIssue> warnings;
 
   bool get ok => error == null;
 }
@@ -89,11 +120,11 @@ bool isPrivateIpv4(String host) {
 
 final _label = RegExp(r'^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$');
 
-/// 解析使用者輸入：完整網址、host:port 或只有主機名稱。
+//// 解析使用者輸入：完整網址、host:port 或只有主機名稱。
 /// 沒寫協定時：IPv4 開頭當成直連（http），其他當成 Tailscale（https）。
 ParseResult parseHostInput(String raw) {
   final text = raw.trim();
-  if (text.isEmpty) return const ParseResult.error('請輸入主機名稱');
+  if (text.isEmpty) return const ParseResult.error(UrlIssue.empty);
 
   var candidate = text;
   if (!RegExp(r'^[a-zA-Z]+://').hasMatch(candidate)) {
@@ -105,52 +136,42 @@ ParseResult parseHostInput(String raw) {
   try {
     url = Uri.parse(candidate);
   } on FormatException {
-    return const ParseResult.error('看不懂這個網址，請貼像 https://my-pc.example-tailnet.ts.net:7443 的格式');
+    return const ParseResult.error(UrlIssue.unparseable);
   }
-  if (url.userInfo.isNotEmpty) return const ParseResult.error('網址裡不能夾帶帳號密碼');
-  if (url.query.toLowerCase().contains('token=')) {
-    return const ParseResult.error('網址裡有 token。請把 ?token=… 刪掉再貼；token 等開啟時在主機的登入畫面輸入，App 不會存。');
-  }
-  if (RegExp(r'^/t/', caseSensitive: false).hasMatch(url.path)) {
-    return const ParseResult.error('這是含 token 的登入連結（/T/…）。請只貼 http://IP:7444，token 不要存在 App 裡。');
-  }
+  if (url.userInfo.isNotEmpty) return const ParseResult.error(UrlIssue.hasCredentials);
+  if (url.query.toLowerCase().contains('token=')) return const ParseResult.error(UrlIssue.hasToken);
+  if (RegExp(r'^/t/', caseSensitive: false).hasMatch(url.path)) return const ParseResult.error(UrlIssue.tokenLink);
 
   final host = url.host.toLowerCase().replaceAll(RegExp(r'\.$'), '');
   if (url.scheme == 'http') return validateDirect(host, url.hasPort ? url.port : directPort);
-  if (url.scheme != 'https') return const ParseResult.error('只支援 https://（Tailscale 模式）或 http://IP（直連模式）');
+  if (url.scheme != 'https') return const ParseResult.error(UrlIssue.badScheme);
   return validateHost(host, url.hasPort ? url.port : defaultPort);
 }
 
 ParseResult validateDirect(String host, [int port = directPort]) {
-  if (!isPrivateIpv4(host)) {
-    return const ParseResult.error(
-        'http:// 只能用在私有網段或 Tailscale 的 IP（10.x、172.16–31.x、192.168.x、100.64–127.x）。主機名稱請用 https://。');
-  }
-  if (port < 1 || port > 65535) return const ParseResult.error('連接埠要是 1 到 65535 的整數');
-  final warnings = <String>['直連模式是純 HTTP，只在家裡的區網或 Tailscale 裡用；主機要先開「LAN / VPN 直連」，第一次開啟時在主機畫面輸入 token。'];
-  if (!isTailscaleIpv4(host)) warnings.add('這是區網 IP，離開家裡的 Wi-Fi 就連不到；外出請用 100.x 的 Tailscale IP。');
+  if (!isPrivateIpv4(host)) return const ParseResult.error(UrlIssue.httpNeedsPrivateIp);
+  if (port < 1 || port > 65535) return const ParseResult.error(UrlIssue.badPort);
+  final warnings = <UrlIssue>[UrlIssue.directPlainHttp];
+  if (!isTailscaleIpv4(host)) warnings.add(UrlIssue.directLanIp);
   return ParseResult.ok(host, port, HostMode.direct, warnings);
 }
 
 /// Tailscale 模式：TLS 憑證只發給完整的 MagicDNS 名稱，所以 IP 和短名稱都要擋。
 ParseResult validateHost(String host, [int port = defaultPort]) {
-  if (host.isEmpty) return const ParseResult.error('請輸入主機名稱');
+  if (host.isEmpty) return const ParseResult.error(UrlIssue.empty);
   if (ipv4Octets(host) != null || RegExp(r'^\d+(\.\d+){3}$').hasMatch(host) || host.contains(':') || host.startsWith('[')) {
-    return const ParseResult.error(
-        '不能用 IP 開 https。TailRemote 的 HTTPS 憑證只認完整主機名稱（例如 my-pc.example-tailnet.ts.net），用 IP 會出現憑證錯誤。要用 IP 請改走直連模式：http://100.x.x.x:7444。');
+    return const ParseResult.error(UrlIssue.httpsWithIp);
   }
   final labels = host.split('.');
-  if (labels.any((l) => !_label.hasMatch(l))) return const ParseResult.error('主機名稱只能有英文小寫、數字和「-」，用「.」分段');
-  if (labels.length == 1) {
-    return ParseResult.error('「$host」是短名稱。請改用完整名稱，例如 $host.example-tailnet.ts.net（在 Tailscale App 的機器詳細資料裡可以複製）。');
-  }
-  final warnings = <String>[];
+  if (labels.any((l) => !_label.hasMatch(l))) return const ParseResult.error(UrlIssue.badHostname);
+  if (labels.length == 1) return ParseResult.error(UrlIssue.shortName, host);
+  final warnings = <UrlIssue>[];
   if (!host.endsWith('.ts.net')) {
-    warnings.add('這不是 *.ts.net 名稱。如果你用的是 Tailscale 模式，請改用 MagicDNS 完整名稱；自架網域請確認憑證有效。');
+    warnings.add(UrlIssue.notTsNet);
   } else if (labels.length < 4) {
-    warnings.add('名稱看起來少了 tailnet 那一段，完整格式是 <機器>.<tailnet>.ts.net。');
+    warnings.add(UrlIssue.missingTailnet);
   }
-  if (port < 1 || port > 65535) return const ParseResult.error('連接埠要是 1 到 65535 的整數');
-  if (port == directPort) warnings.add('7444 是 TailRemote 的直連模式（純 HTTP），https 應該用 7443。直連請輸入 http://100.x.x.x:7444。');
+  if (port < 1 || port > 65535) return const ParseResult.error(UrlIssue.badPort);
+  if (port == directPort) warnings.add(UrlIssue.httpsOnDirectPort);
   return ParseResult.ok(host, port, HostMode.tailscale, warnings);
 }
