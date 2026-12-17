@@ -9,15 +9,21 @@ import 'l10n/app_localizations.dart';
 import 'src/checklist.dart';
 import 'src/computers_model.dart';
 import 'src/hosts.dart';
+import 'src/mouse_settings.dart';
 import 'src/theme.dart';
 import 'src/ui/app_theme.dart';
 import 'src/ui/computers_page.dart';
 import 'src/ui/locale.dart';
+import 'src/ui/mouse_settings_page.dart';
 
 const appVersion = '0.3.0';
 const sourceUrl = 'https://github.com/Moksa1123/tailremote-app';
 
-void main() => runApp(const RemoGateApp());
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  MouseSettings.instance.load(); // 讀完會通知連線畫面，不必等
+  runApp(const RemoGateApp());
+}
 
 class RemoGateApp extends StatefulWidget {
   const RemoGateApp({super.key, this.model});
@@ -79,6 +85,13 @@ class SettingsPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(l.navSettings)),
       body: ListView(children: [
+        ListTile(
+          leading: const Icon(Icons.mouse_outlined),
+          title: Text(l.mouseSettingsTitle),
+          subtitle: Text(l.mouseSettingsSubtitle),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MouseSettingsPage())),
+        ),
         ListTile(
           leading: const Icon(Icons.co_present_rounded),
           title: const Text('講者工具'),

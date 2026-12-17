@@ -1394,6 +1394,162 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'更多快捷鍵…'**
   String get keyMoreShortcuts;
+
+  /// No description provided for @mouseLeft.
+  ///
+  /// In zh, this message translates to:
+  /// **'左鍵'**
+  String get mouseLeft;
+
+  /// No description provided for @mouseRight.
+  ///
+  /// In zh, this message translates to:
+  /// **'右鍵'**
+  String get mouseRight;
+
+  /// No description provided for @mouseSettingsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'滑鼠與觸控'**
+  String get mouseSettingsTitle;
+
+  /// No description provided for @mouseSettingsSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'滑鼠鍵位置、大小、游標、雙指移動畫面'**
+  String get mouseSettingsSubtitle;
+
+  /// No description provided for @mouseSettingsIntro.
+  ///
+  /// In zh, this message translates to:
+  /// **'改了馬上套用到連線畫面。'**
+  String get mouseSettingsIntro;
+
+  /// No description provided for @mouseDockTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'滑鼠鍵'**
+  String get mouseDockTitle;
+
+  /// No description provided for @mouseDockSide.
+  ///
+  /// In zh, this message translates to:
+  /// **'貼邊長方形'**
+  String get mouseDockSide;
+
+  /// No description provided for @mouseDockSideDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'直著拿放在下方、橫著拿放在右側，不擋畫面。'**
+  String get mouseDockSideDesc;
+
+  /// No description provided for @mouseDockOriginal.
+  ///
+  /// In zh, this message translates to:
+  /// **'TailRemote 原樣'**
+  String get mouseDockOriginal;
+
+  /// No description provided for @mouseDockOriginalDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'用 TailRemote 原本的半圓形滑鼠，浮在畫面下方中間。'**
+  String get mouseDockOriginalDesc;
+
+  /// No description provided for @mouseSizeTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'滑鼠鍵大小'**
+  String get mouseSizeTitle;
+
+  /// No description provided for @mouseSizeDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'手指大或常按錯就選「大」。'**
+  String get mouseSizeDesc;
+
+  /// No description provided for @mouseSizeNormal.
+  ///
+  /// In zh, this message translates to:
+  /// **'標準'**
+  String get mouseSizeNormal;
+
+  /// No description provided for @mouseSizeLarge.
+  ///
+  /// In zh, this message translates to:
+  /// **'大'**
+  String get mouseSizeLarge;
+
+  /// No description provided for @cursorSizeTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'游標大小'**
+  String get cursorSizeTitle;
+
+  /// No description provided for @cursorSizeDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'遠端畫面上的箭頭，看不清楚就調大。'**
+  String get cursorSizeDesc;
+
+  /// No description provided for @cursorSizeNormal.
+  ///
+  /// In zh, this message translates to:
+  /// **'標準'**
+  String get cursorSizeNormal;
+
+  /// No description provided for @cursorSizeLarge.
+  ///
+  /// In zh, this message translates to:
+  /// **'大'**
+  String get cursorSizeLarge;
+
+  /// No description provided for @cursorSizeXLarge.
+  ///
+  /// In zh, this message translates to:
+  /// **'特大'**
+  String get cursorSizeXLarge;
+
+  /// No description provided for @twoFingerPanTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'放大後用雙指移動畫面'**
+  String get twoFingerPanTitle;
+
+  /// No description provided for @twoFingerPanDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'放大後兩指一起拖就是移動畫面，捲動改用滾輪。關掉則照 TailRemote 原本：三指移動。'**
+  String get twoFingerPanDesc;
+
+  /// No description provided for @mouseGesturesTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'手勢一覽'**
+  String get mouseGesturesTitle;
+
+  /// No description provided for @mouseGestures.
+  ///
+  /// In zh, this message translates to:
+  /// **'單指拖曳：移動游標\n點一下：左鍵\n雙指點一下：右鍵\n長按後拖曳：按住左鍵拖曳\n雙指張開／捏合：放大縮小\n滾輪：上下拖捲動，點一下是中鍵，拖開後停住會一直捲'**
+  String get mouseGestures;
+
+  /// No description provided for @mouseResetDefaults.
+  ///
+  /// In zh, this message translates to:
+  /// **'恢復預設'**
+  String get mouseResetDefaults;
+
+  /// No description provided for @mouseResetDone.
+  ///
+  /// In zh, this message translates to:
+  /// **'已恢復預設'**
+  String get mouseResetDone;
+
+  /// No description provided for @viewerZoomHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'放大後：雙指一起拖可以移動畫面，捲動請用滑鼠鍵中間的滾輪。'**
+  String get viewerZoomHint;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

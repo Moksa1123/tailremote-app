@@ -17,10 +17,12 @@ import 'package:webview_flutter_wkwebview/webview_flutter_wkwebview.dart';
 import '../../l10n/app_localizations.dart';
 import '../dns_rescue.dart';
 import '../hosts.dart';
+import '../mouse_settings.dart';
 import '../remote_input.dart';
 import '../remote_keys.dart';
 import '../shortcut_sheet.dart';
 import '../store.dart';
+import 'mouse_settings_page.dart';
 import 'tokens.dart';
 import 'viewer_shell.dart';
 
@@ -49,6 +51,30 @@ class WebRemoteInput implements RemoteInput {
 
   @override
   Future<bool> text(String text) => _run(textJsCall(text));
+
+  String? _css;
+  String? _config;
+
+  @override
+  Future<bool> style(String? css) {
+    _css = css;
+    return _run(styleJsCall(css), notify: false);
+  }
+
+  @override
+  Future<bool> config({required bool pan, required bool zoomHintShown}) {
+    _config = configJsCall(pan: pan, zoomHintShown: zoomHintShown);
+    return _run(_config!, notify: false);
+  }
+
+  @override
+  Future<bool> releaseGesture() => _run(releaseGestureJsCall, notify: false);
+
+  /// 頁面重新載入後補回樣式與觸控設定（新頁面沒有上次注入的東西）。
+  void reapply() {
+    if (_css != null) _run(styleJsCall(_css), notify: false);
+    if (_config != null) _run(_config!, notify: false);
+  }
 }
 
 class ViewerPage extends StatefulWidget {
@@ -107,6 +133,9 @@ class _ViewerPageState extends State<ViewerPage> {
       ..addJavaScriptChannel('RemoGatePlatform', onMessageReceived: (m) {
         if (mounted && widget.hostPlatform == null && m.message.isNotEmpty) setState(() => _os = hostOsTryFrom(m.message));
       })
+      ..addJavaScriptChannel('RemoGateEvent', onMessageReceived: (m) {
+        if (m.message == 'zoomed') _zoomHint();
+      })
       ..setNavigationDelegate(NavigationDelegate(
         onProgress: (p) {
           if (mounted) setState(() => _progress = p);
@@ -116,6 +145,7 @@ class _ViewerPageState extends State<ViewerPage> {
         },
         onPageFinished: (_) {
           controller.runJavaScript(bridgeJs).catchError((_) {});
+          _input.reapply();
           // 診斷沒拿到電腦作業系統時，從同源的 /api/status 補讀。
           if (widget.hostPlatform == null) controller.runJavaScript(platformJs).catchError((_) {});
         },
@@ -191,6 +221,21 @@ class _ViewerPageState extends State<ViewerPage> {
   void _notReady() {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(L10n.of(context).viewerNotReady), duration: const Duration(seconds: 3)));
+  }
+
+  /// 第一次放大畫面：提示一次雙指可以移動畫面（看過就不再出現）。
+  void _zoomHint() {
+    final s = MouseSettings.instance;
+    if (!mounted || s.zoomHintShown || !s.twoFingerPan) return;
+    s.markZoomHintShown();
+    final l = L10n.of(context);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(l.viewerZoomHint),
+      behavior: SnackBarBehavior.floating,
+      margin: _shell.currentState?.snackMargin() ?? const EdgeInsets.all(Space.l), // 不蓋住提示裡說的滾輪
+      duration: const Duration(seconds: 8),
+      action: SnackBarAction(label: l.actionGotIt, onPressed: () {}),
+    ));
   }
 
   Future<void> _reloadMacros() async {
@@ -281,6 +326,9 @@ class _ViewerPageState extends State<ViewerPage> {
   }
 
   List<ViewerMenuItem> _menuItems(L10n l) => [
+        if (_isMobile)
+          ViewerMenuItem(Icons.mouse_outlined, l.mouseSettingsTitle,
+              () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MouseSettingsPage()))),
         if (_isMobile)
           ViewerMenuItem(Icons.screen_rotation_rounded, l.viewerOrientation, null, children: [
             for (final (o, label) in [

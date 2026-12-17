@@ -737,4 +737,84 @@ class L10nZh extends L10n {
 
   @override
   String get keyMoreShortcuts => '更多快捷鍵…';
+
+  @override
+  String get mouseLeft => '左鍵';
+
+  @override
+  String get mouseRight => '右鍵';
+
+  @override
+  String get mouseSettingsTitle => '滑鼠與觸控';
+
+  @override
+  String get mouseSettingsSubtitle => '滑鼠鍵位置、大小、游標、雙指移動畫面';
+
+  @override
+  String get mouseSettingsIntro => '改了馬上套用到連線畫面。';
+
+  @override
+  String get mouseDockTitle => '滑鼠鍵';
+
+  @override
+  String get mouseDockSide => '貼邊長方形';
+
+  @override
+  String get mouseDockSideDesc => '直著拿放在下方、橫著拿放在右側，不擋畫面。';
+
+  @override
+  String get mouseDockOriginal => 'TailRemote 原樣';
+
+  @override
+  String get mouseDockOriginalDesc => '用 TailRemote 原本的半圓形滑鼠，浮在畫面下方中間。';
+
+  @override
+  String get mouseSizeTitle => '滑鼠鍵大小';
+
+  @override
+  String get mouseSizeDesc => '手指大或常按錯就選「大」。';
+
+  @override
+  String get mouseSizeNormal => '標準';
+
+  @override
+  String get mouseSizeLarge => '大';
+
+  @override
+  String get cursorSizeTitle => '游標大小';
+
+  @override
+  String get cursorSizeDesc => '遠端畫面上的箭頭，看不清楚就調大。';
+
+  @override
+  String get cursorSizeNormal => '標準';
+
+  @override
+  String get cursorSizeLarge => '大';
+
+  @override
+  String get cursorSizeXLarge => '特大';
+
+  @override
+  String get twoFingerPanTitle => '放大後用雙指移動畫面';
+
+  @override
+  String get twoFingerPanDesc =>
+      '放大後兩指一起拖就是移動畫面，捲動改用滾輪。關掉則照 TailRemote 原本：三指移動。';
+
+  @override
+  String get mouseGesturesTitle => '手勢一覽';
+
+  @override
+  String get mouseGestures =>
+      '單指拖曳：移動游標\n點一下：左鍵\n雙指點一下：右鍵\n長按後拖曳：按住左鍵拖曳\n雙指張開／捏合：放大縮小\n滾輪：上下拖捲動，點一下是中鍵，拖開後停住會一直捲';
+
+  @override
+  String get mouseResetDefaults => '恢復預設';
+
+  @override
+  String get mouseResetDone => '已恢復預設';
+
+  @override
+  String get viewerZoomHint => '放大後：雙指一起拖可以移動畫面，捲動請用滑鼠鍵中間的滾輪。';
 }
