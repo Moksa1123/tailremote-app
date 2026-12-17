@@ -51,11 +51,9 @@ void main() {
     await tester.tap(find.text('診斷'));
     await tester.pumpAndSettle();
     await shot(tester, '02-diagnose');
-    for (final t in find.byType(ListTile).evaluate()) {
-      final tile = t.widget as ListTile;
-      final title = (tile.title as Text?)?.data ?? '';
-      final sub = (tile.subtitle as Text?)?.data ?? '';
-      debugPrint('STEP $title | $sub');
+    for (final t in find.descendant(of: find.byType(app.ReportView), matching: find.byType(Text)).evaluate()) {
+      final data = (t.widget as Text).data ?? '';
+      if (data.isNotEmpty) debugPrint('STEP $data');
     }
     for (final c in find.byType(Card).evaluate()) {
       final texts = find.descendant(of: find.byWidget(c.widget), matching: find.byType(Text)).evaluate();
@@ -68,7 +66,7 @@ void main() {
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('開啟遠端桌面'));
+    await tester.tap(find.text('連線'));
     for (var i = 0; i < 30; i++) {
       await tester.pump(const Duration(milliseconds: 500));
     }

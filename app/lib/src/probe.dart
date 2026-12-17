@@ -35,7 +35,24 @@ class ProbeReport {
   String verdict = '';
   HostSummary? summary;
 
+  /// 只有用 DNS 救援模式才連得上（Android）。
+  bool rescue = false;
+
   bool get hasFailure => steps.any((s) => s.state == CheckState.fail);
+
+  /// 卡片上的整體狀態。
+  CheckState get overall => !reachable
+      ? CheckState.fail
+      : rescue || hasFailure
+          ? CheckState.warn
+          : CheckState.ok;
+
+  /// 卡片上的一行狀態文字（完整說明在診斷頁）。
+  String get headline => switch (overall) {
+        CheckState.ok => latencyMs != null ? '可以連線・$latencyMs ms' : '可以連線',
+        CheckState.warn => rescue ? '可以連線・DNS 救援模式' : '可以連線，但有警告',
+        _ => '連不上',
+      };
 }
 
 const _timeout = Duration(seconds: 6);
@@ -137,7 +154,8 @@ Future<void> _probeTailscale(ProbeReport r, bool tsUp) async {
     r.steps.add(const ProbeStep(CheckState.info, '主機本身是好的', '用 MagicDNS 的位址連得上而且憑證正確，只差這台裝置的 DNS。'));
     if (Platform.isAndroid) {
       r.reachable = true; // App 內有 DNS 救援模式，可以直接開
-      r.steps.add(const ProbeStep(CheckState.ok, 'App 可以用「DNS 救援模式」連線', '按「開啟遠端桌面」時 App 會自己用 MagicDNS 找主機，不必改手機設定。'));
+      r.rescue = true;
+      r.steps.add(const ProbeStep(CheckState.ok, 'App 可以用「DNS 救援模式」連線', '按「連線」時 App 會自己用 MagicDNS 找主機，不必改手機設定。'));
       r.verdict = '可以連（DNS 救援模式）。這台裝置的 DNS 把 MagicDNS 繞過了——App 內沒關係，但手機瀏覽器會打不開；要根治請關「私人 DNS」或其他 VPN。';
     } else {
       r.verdict = '主機正常，是這台裝置的 DNS 設定把 MagicDNS 繞過了。請關掉其他 VPN／DNS 軟體後再試，或改用直連模式。';
