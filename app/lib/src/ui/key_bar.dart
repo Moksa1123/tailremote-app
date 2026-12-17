@@ -368,6 +368,14 @@ class _ModKeyState extends State<ModKey> {
                 ],
               );
         final Widget button = switch (s) {
+          // pill 裡沒按時跟 Esc／Tab 一樣是純文字（北鼻：外框太醜）；狀態靠實心底、圓點、鎖頭分辨。
+          // 平板鍵盤列保留外框：一整排鍵裡要看得出哪幾顆是修飾鍵。
+          ModState.off when widget.compact => TextButton(
+            style: TextButton.styleFrom(minimumSize: size, fixedSize: fixed, padding: pad),
+            onPressed: _tap,
+            onLongPress: longPress,
+            child: text,
+          ),
           ModState.off => OutlinedButton(
             style: OutlinedButton.styleFrom(minimumSize: size, fixedSize: fixed, padding: pad),
             onPressed: _tap,
