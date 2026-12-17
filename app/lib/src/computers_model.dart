@@ -7,10 +7,12 @@ import 'hosts.dart';
 import 'probe.dart';
 import 'store.dart';
 
+enum TailscaleNotice { blocking, partial }
+
 class ComputersModel extends ChangeNotifier {
   ComputersModel({HostStore? hosts, HistoryStore? history, this.probe = runProbe, this.tailscaleCheck = hasTailscaleInterface})
-      : _hostStore = hosts ?? HostStore(),
-        _historyStore = history ?? HistoryStore();
+    : _hostStore = hosts ?? HostStore(),
+      _historyStore = history ?? HistoryStore();
 
   final HostStore _hostStore;
   final HistoryStore _historyStore;
@@ -27,6 +29,26 @@ class ComputersModel extends ChangeNotifier {
 
   /// null＝還不知道。
   bool? tailscaleUp;
+
+  /// 使用者關掉了「部分連得上」的說明卡（只到 App 關掉為止）。
+  bool partialNoticeDismissed = false;
+
+  /// 清單裡目前連得上的電腦數（跟清單狀態用同一份診斷結果）。
+  int get reachableCount => hosts.where((h) => reports[h.id]?.reachable ?? false).length;
+
+  /// 這台裝置 Tailscale 沒連上時要顯示哪種卡；null＝不顯示。
+  /// - 沒有任何電腦連得上 → blocking（警示卡，要使用者去開 Tailscale）
+  /// - 還有電腦連得上（例如同一個區網、備用路線）→ partial（資訊卡，可關掉），不說「連不上」免得跟清單矛盾
+  TailscaleNotice? get tailscaleNotice {
+    if (tailscaleUp != false) return null;
+    if (reachableCount == 0) return checking.isEmpty ? TailscaleNotice.blocking : null; // 還在檢查就先不下結論，免得警示卡閃一下又換掉
+    return partialNoticeDismissed ? null : TailscaleNotice.partial;
+  }
+
+  void dismissPartialNotice() {
+    partialNoticeDismissed = true;
+    _notify();
+  }
 
   bool _disposed = false;
 

@@ -61,6 +61,10 @@
 
   "tailscaleDownTitle": "這台裝置的 Tailscale 沒有連上",
   "tailscaleDownBody": "請打開 Tailscale App 並連上，再按「重試」。這台裝置連上 Tailscale，清單上的電腦才連得上。",
+  "tailscalePartialTitle": "這台裝置沒有開 Tailscale",
+  "tailscalePartialBody": "目前透過其他網路連到 {count} 台電腦；離開這個網路就可能連不上。要在外面也能連，請打開 Tailscale App。",
+  "@tailscalePartialBody": {"placeholders": {"count": {"type": "int"}}},
+  "tailscalePartialDismiss": "關閉這則說明",
 
   "emptyTitle": "還沒有電腦",
   "emptyBody": "在要控制的電腦打開 TailRemote，複製它顯示的網址，再按「新增電腦」貼上。",

@@ -381,6 +381,24 @@ abstract class L10n {
   /// **'請打開 Tailscale App 並連上，再按「重試」。這台裝置連上 Tailscale，清單上的電腦才連得上。'**
   String get tailscaleDownBody;
 
+  /// No description provided for @tailscalePartialTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'這台裝置沒有開 Tailscale'**
+  String get tailscalePartialTitle;
+
+  /// No description provided for @tailscalePartialBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'目前透過其他網路連到 {count} 台電腦；離開這個網路就可能連不上。要在外面也能連，請打開 Tailscale App。'**
+  String tailscalePartialBody(int count);
+
+  /// No description provided for @tailscalePartialDismiss.
+  ///
+  /// In zh, this message translates to:
+  /// **'關閉這則說明'**
+  String get tailscalePartialDismiss;
+
   /// No description provided for @emptyTitle.
   ///
   /// In zh, this message translates to:

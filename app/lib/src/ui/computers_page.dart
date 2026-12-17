@@ -58,9 +58,11 @@ class _ComputersPageState extends State<ComputersPage> {
 
   Future<void> _connect(HostEntry e) async {
     final platform = m.reports[e.id]?.summary?.platform;
-    await Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => widget.viewerBuilder?.call(e, platform) ?? ViewerPage(entry: e, hostPlatform: platform),
-    ));
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => widget.viewerBuilder?.call(e, platform) ?? ViewerPage(entry: e, hostPlatform: platform),
+      ),
+    );
     // ViewerPage 關掉時才寫紀錄，稍等一下再讀。
     await Future.delayed(const Duration(milliseconds: 300));
     await m.reloadHistory();
@@ -75,15 +77,11 @@ class _ComputersPageState extends State<ComputersPage> {
 
   void _openDetailPage(HostEntry e, {bool diagnose = false}) {
     if (diagnose) m.check(e);
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => _DetailPage(
-        model: m,
-        id: e.id,
-        onConnect: _connect,
-        onAction: _action,
-        onWide: (id) => setState(() => _selectedId = id),
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => _DetailPage(model: m, id: e.id, onConnect: _connect, onAction: _action, onWide: (id) => setState(() => _selectedId = id)),
       ),
-    ));
+    );
   }
 
   /// 手機上點列：依狀態連線或看原因（§2.4）。
@@ -143,11 +141,13 @@ class _ComputersPageState extends State<ComputersPage> {
     final index = await m.remove(e);
     if (!mounted) return;
     final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
-    messenger.showSnackBar(SnackBar(
-      duration: const Duration(seconds: 10), // 提示 ≥8 秒（§4）
-      content: Text(l.deletedSnack(e.name)),
-      action: SnackBarAction(label: l.actionUndo, onPressed: () => m.restore(e, index)),
-    ));
+    messenger.showSnackBar(
+      SnackBar(
+        duration: const Duration(seconds: 10), // 提示 ≥8 秒（§4）
+        content: Text(l.deletedSnack(e.name)),
+        action: SnackBarAction(label: l.actionUndo, onPressed: () => m.restore(e, index)),
+      ),
+    );
   }
 
   Future<void> _rename(HostEntry e) async {
@@ -184,17 +184,20 @@ class _ComputersPageState extends State<ComputersPage> {
         scrollable: true,
         content: SizedBox(
           width: 320,
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Container(
-              padding: const EdgeInsets.all(Space.m),
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(Radii.list)),
-              child: QrImageView(data: url, size: 240, backgroundColor: Colors.white, semanticsLabel: url),
-            ),
-            const SizedBox(height: Space.m),
-            SelectableText(url, textAlign: TextAlign.center, style: Theme.of(ctx).textTheme.bodySmall),
-            const SizedBox(height: Space.m),
-            Text(l.qrBody, style: Theme.of(ctx).textTheme.bodyMedium),
-          ]),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(Space.m),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(Radii.list)),
+                child: QrImageView(data: url, size: 240, backgroundColor: Colors.white, semanticsLabel: url),
+              ),
+              const SizedBox(height: Space.m),
+              SelectableText(url, textAlign: TextAlign.center, style: Theme.of(ctx).textTheme.bodySmall),
+              const SizedBox(height: Space.m),
+              Text(l.qrBody, style: Theme.of(ctx).textTheme.bodyMedium),
+            ],
+          ),
         ),
         actions: [
           OutlinedButton.icon(onPressed: () => copyUrl(ctx, e), icon: const Icon(Icons.copy_rounded), label: Text(l.actionCopyUrl)),
@@ -205,9 +208,9 @@ class _ComputersPageState extends State<ComputersPage> {
   }
 
   void _closeSearch() => setState(() {
-        _searching = false;
-        _query.clear();
-      });
+    _searching = false;
+    _query.clear();
+  });
 
   // ---------- 版面 ----------
 
@@ -244,10 +247,10 @@ class _ComputersPageState extends State<ComputersPage> {
             body: !m.loaded
                 ? const Center(child: CircularProgressIndicator())
                 : m.hosts.isEmpty
-                    ? _empty(l)
-                    : twoPane
-                        ? _twoPane(l, bp)
-                        : _singlePane(l, bp),
+                ? _empty(l)
+                : twoPane
+                ? _twoPane(l, bp)
+                : _singlePane(l, bp),
             floatingActionButton: !twoPane && m.hosts.isNotEmpty && !_searching
                 ? FloatingActionButton.extended(onPressed: _add, icon: const Icon(Icons.add_rounded), label: Text(l.actionAddComputer))
                 : null,
@@ -274,8 +277,7 @@ class _ComputersPageState extends State<ComputersPage> {
       actions: [
         if (m.hosts.length >= searchThreshold)
           IconButton(tooltip: l.actionSearch, icon: const Icon(Icons.search_rounded), onPressed: () => setState(() => _searching = true)),
-        if (m.hosts.isNotEmpty)
-          IconButton(tooltip: l.actionDiagnoseAll, icon: const Icon(Icons.refresh_rounded), onPressed: m.checkAll),
+        if (m.hosts.isNotEmpty) IconButton(tooltip: l.actionDiagnoseAll, icon: const Icon(Icons.refresh_rounded), onPressed: m.checkAll),
         IconButton(tooltip: l.navHelp, icon: const Icon(Icons.help_outline_rounded), onPressed: widget.onOpenHelp),
         IconButton(tooltip: l.navSettings, icon: const Icon(Icons.settings_rounded), onPressed: widget.onOpenSettings),
         const SizedBox(width: Space.xs),
@@ -283,8 +285,37 @@ class _ComputersPageState extends State<ComputersPage> {
     );
   }
 
-  Widget _tailscaleCard(L10n l) {
+  Widget _tailscaleCard(L10n l, TailscaleNotice notice) {
     final t = Theme.of(context).textTheme;
+    if (notice == TailscaleNotice.partial) {
+      // 還有電腦連得上：資訊卡（不用警示色、不搶報讀），可以關掉。
+      final c = Theme.of(context).colorScheme;
+      return Semantics(
+        container: true,
+        child: Card(
+          color: c.surfaceContainerHigh,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(Space.l, Space.l, Space.xs, Space.l),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      StatusLine(text: l.tailscalePartialTitle, color: c.onSurface, icon: Icons.info_outline_rounded, style: t.titleMedium),
+                      const SizedBox(height: Space.xs),
+                      Text(l.tailscalePartialBody(m.reachableCount), style: t.bodyMedium?.copyWith(color: c.onSurfaceVariant)),
+                    ],
+                  ),
+                ),
+                IconButton(tooltip: l.tailscalePartialDismiss, onPressed: m.dismissPartialNotice, icon: const Icon(Icons.close_rounded)),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     final w = StatusColors.of(context).warning;
     return Semantics(
       container: true,
@@ -293,17 +324,23 @@ class _ComputersPageState extends State<ComputersPage> {
         color: w.container,
         child: Padding(
           padding: const EdgeInsets.all(Space.l),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            StatusLine(text: l.tailscaleDownTitle, color: w.onContainer, icon: Icons.vpn_lock_rounded, style: t.titleMedium),
-            const SizedBox(height: Space.xs),
-            Text(l.tailscaleDownBody, style: t.bodyMedium?.copyWith(color: w.onContainer)),
-            const SizedBox(height: Space.m),
-            OutlinedButton(
-              style: OutlinedButton.styleFrom(foregroundColor: w.onContainer, side: BorderSide(color: w.onContainer)),
-              onPressed: m.checkAll,
-              child: Text(l.actionRetry),
-            ),
-          ]),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              StatusLine(text: l.tailscaleDownTitle, color: w.onContainer, icon: Icons.vpn_lock_rounded, style: t.titleMedium),
+              const SizedBox(height: Space.xs),
+              Text(l.tailscaleDownBody, style: t.bodyMedium?.copyWith(color: w.onContainer)),
+              const SizedBox(height: Space.m),
+              OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: w.onContainer,
+                  side: BorderSide(color: w.onContainer),
+                ),
+                onPressed: m.checkAll,
+                child: Text(l.actionRetry),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -319,16 +356,26 @@ class _ComputersPageState extends State<ComputersPage> {
           padding: const EdgeInsets.all(Space.xxl),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 420),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              if (m.tailscaleUp == false) ...[_tailscaleCard(l), const SizedBox(height: Space.xl)],
-              ExcludeSemantics(child: Icon(Icons.add_to_queue_rounded, size: 64, color: c.onSurfaceVariant)),
-              const SizedBox(height: Space.l),
-              Semantics(header: true, child: Text(l.emptyTitle, style: t.titleLarge, textAlign: TextAlign.center)),
-              const SizedBox(height: Space.s),
-              Text(l.emptyBody, style: t.bodyMedium?.copyWith(color: c.onSurfaceVariant), textAlign: TextAlign.center),
-              const SizedBox(height: Space.xl),
-              FilledButton.icon(onPressed: _add, icon: const Icon(Icons.add_rounded), label: Text(l.actionAddComputer)),
-            ]),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (m.tailscaleNotice != null) ...[_tailscaleCard(l, m.tailscaleNotice!), const SizedBox(height: Space.xl)],
+                ExcludeSemantics(child: Icon(Icons.add_to_queue_rounded, size: 64, color: c.onSurfaceVariant)),
+                const SizedBox(height: Space.l),
+                Semantics(
+                  header: true,
+                  child: Text(l.emptyTitle, style: t.titleLarge, textAlign: TextAlign.center),
+                ),
+                const SizedBox(height: Space.s),
+                Text(
+                  l.emptyBody,
+                  style: t.bodyMedium?.copyWith(color: c.onSurfaceVariant),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: Space.xl),
+                FilledButton.icon(onPressed: _add, icon: const Icon(Icons.add_rounded), label: Text(l.actionAddComputer)),
+              ],
+            ),
           ),
         ),
       ),
@@ -345,11 +392,14 @@ class _ComputersPageState extends State<ComputersPage> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: padding,
         children: [
-          if (m.tailscaleUp == false) ...[_tailscaleCard(l), const SizedBox(height: Space.m)],
+          if (m.tailscaleNotice != null) ...[_tailscaleCard(l, m.tailscaleNotice!), const SizedBox(height: Space.m)],
           if (_searching && list.isEmpty)
             Padding(
               padding: const EdgeInsets.all(Space.xl),
-              child: Semantics(liveRegion: true, child: Text(l.searchNoResult(_query.text.trim()), style: t.bodyMedium, textAlign: TextAlign.center)),
+              child: Semantics(
+                liveRegion: true,
+                child: Text(l.searchNoResult(_query.text.trim()), style: t.bodyMedium, textAlign: TextAlign.center),
+              ),
             ),
           for (final e in list)
             Padding(
@@ -388,46 +438,54 @@ class _ComputersPageState extends State<ComputersPage> {
     final t = Theme.of(context).textTheme;
     final sel = m.byId(_selectedId)!;
     final bottom = MediaQuery.viewPaddingOf(context).bottom;
-    return Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      SizedBox(
-        width: bp.listPaneWidth,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(Space.l, Space.s, Space.l, Space.s),
-            child: Row(children: [
-              Expanded(child: Text(l.computerCount(m.hosts.length), style: t.titleSmall)),
-              FilledButton.tonalIcon(onPressed: _add, icon: const Icon(Icons.add_rounded), label: Text(l.actionAddComputer)),
-            ]),
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          width: bp.listPaneWidth,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(Space.l, Space.s, Space.l, Space.s),
+                child: Row(
+                  children: [
+                    Expanded(child: Text(l.computerCount(m.hosts.length), style: t.titleSmall)),
+                    FilledButton.tonalIcon(onPressed: _add, icon: const Icon(Icons.add_rounded), label: Text(l.actionAddComputer)),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: FocusTraversalGroup(
+                  child: _list(l, selectable: true, padding: EdgeInsets.fromLTRB(Space.l, Space.xs, Space.l, Space.l + bottom)),
+                ),
+              ),
+            ],
           ),
-          Expanded(
-            child: FocusTraversalGroup(
-              child: _list(l, selectable: true, padding: EdgeInsets.fromLTRB(Space.l, Space.xs, Space.l, Space.l + bottom)),
-            ),
-          ),
-        ]),
-      ),
-      const VerticalDivider(width: 1),
-      Expanded(
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: Sizes.detailPaneMax),
-            child: FocusTraversalGroup(
-              child: ComputerDetail(
-                key: ValueKey(sel.id),
-                entry: sel,
-                report: m.reports[sel.id],
-                status: _status(sel),
-                lastConnected: m.lastConnected(sel.id),
-                onConnect: () => _connect(sel),
-                onDiagnose: () => m.check(sel),
-                onAction: (a) => _action(sel, a),
+        ),
+        const VerticalDivider(width: 1),
+        Expanded(
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: Sizes.detailPaneMax),
+              child: FocusTraversalGroup(
+                child: ComputerDetail(
+                  key: ValueKey(sel.id),
+                  entry: sel,
+                  report: m.reports[sel.id],
+                  status: _status(sel),
+                  lastConnected: m.lastConnected(sel.id),
+                  onConnect: () => _connect(sel),
+                  onDiagnose: () => m.check(sel),
+                  onAction: (a) => _action(sel, a),
+                ),
               ),
             ),
           ),
         ),
-      ),
-    ]);
+      ],
+    );
   }
 }
 
