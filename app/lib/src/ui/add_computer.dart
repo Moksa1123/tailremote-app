@@ -24,6 +24,7 @@ Future<HostEntry?> showAddComputer(BuildContext context, {required List<HostEntr
 mixin _AddComputerLogic<T extends StatefulWidget> on State<T> {
   final url = TextEditingController();
   final name = TextEditingController();
+  final urlFocus = FocusNode();
   String? error;
   List<String> warnings = [];
   String? _confirmedId;
@@ -41,11 +42,13 @@ mixin _AddComputerLogic<T extends StatefulWidget> on State<T> {
         warnings = [];
         _confirmedId = null;
       });
+      _focusError();
       return;
     }
     final e = makeEntry(name: name.text, parsed: p);
     if (existing.any((x) => x.id == e.id)) {
       setState(() => error = l.urlDuplicate);
+      _focusError();
       return;
     }
     // 有警告時先顯示，按「仍要加入」才加入。
@@ -58,6 +61,14 @@ mixin _AddComputerLogic<T extends StatefulWidget> on State<T> {
       return;
     }
     Navigator.pop(context, e);
+  }
+
+  /// 錯誤時把焦點放回網址欄，鍵盤使用者可以直接改（WCAG 3.3.1）。
+  /// 錯誤文字本身由 InputDecorator 報讀（支援 announce 的平台用 announce，其餘是 liveRegion）。
+  void _focusError() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) urlFocus.requestFocus();
+    });
   }
 
   void onUrlChanged(String _) {
@@ -74,6 +85,7 @@ mixin _AddComputerLogic<T extends StatefulWidget> on State<T> {
   void dispose() {
     url.dispose();
     name.dispose();
+    urlFocus.dispose();
     super.dispose();
   }
 
@@ -86,6 +98,7 @@ mixin _AddComputerLogic<T extends StatefulWidget> on State<T> {
       const SizedBox(height: Space.l),
       TextField(
         controller: url,
+        focusNode: urlFocus,
         autofocus: true,
         autocorrect: false,
         enableSuggestions: false,

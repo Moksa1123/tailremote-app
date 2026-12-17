@@ -113,6 +113,12 @@ class L10nZh extends L10n {
   String get statusReadyFallback => '可以連線（備用路線）';
 
   @override
+  String get statusReadyNoScreen => '可以連線・看不到畫面';
+
+  @override
+  String get statusReadyViewOnly => '可以連線・只能看';
+
+  @override
   String get statusUnreachable => '連不上・點看原因';
 
   @override
@@ -157,7 +163,8 @@ class L10nZh extends L10n {
   String get tailscaleDownTitle => '這台裝置的 Tailscale 沒有連上';
 
   @override
-  String get tailscaleDownBody => '打開 Tailscale App 並連上，清單上的電腦才連得上。';
+  String get tailscaleDownBody =>
+      '請打開 Tailscale App 並連上，再按「重試」。這台裝置連上 Tailscale，清單上的電腦才連得上。';
 
   @override
   String get emptyTitle => '還沒有電腦';

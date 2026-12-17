@@ -28,11 +28,21 @@ HostStatus hostStatusOf(ProbeReport? r, {required bool checking}) {
   return HostStatus.ready;
 }
 
+/// 有提醒時依嚴重度說清楚會怎樣（毒舌第二階段建議）：
+/// 沒有螢幕錄製權限 → 看不到畫面；缺輔助使用權限 → 只能看不能操作；其他才說「有 N 個提醒」。
+/// 其餘提醒都列在詳細頁的診斷步驟裡。
+String _issuesLabel(L10n l, ProbeReport? r) {
+  final kinds = {for (final s in r?.steps ?? const <ProbeStep>[]) if (s.state != CheckState.ok && s.state != CheckState.info) s.kind};
+  if (kinds.contains(StepKind.noScreenRecording)) return l.statusReadyNoScreen;
+  if (kinds.contains(StepKind.noAccessibility)) return l.statusReadyViewOnly;
+  return l.statusReadyIssues(r?.issueCount ?? 0);
+}
+
 extension HostStatusLook on HostStatus {
   /// 清單上的文字。[short] 用在詳細頁標題（不需要「點看原因」）。
   String label(L10n l, ProbeReport? r, {bool short = false}) => switch (this) {
         HostStatus.ready => r?.latencyMs != null ? l.statusReadyLatency(r!.latencyMs!) : l.statusReady,
-        HostStatus.readyWithIssues => l.statusReadyIssues(r?.issueCount ?? 0),
+        HostStatus.readyWithIssues => _issuesLabel(l, r),
         HostStatus.fallback => l.statusReadyFallback,
         HostStatus.unreachable => short ? l.statusUnreachableShort : l.statusUnreachable,
         HostStatus.checking => l.statusChecking,

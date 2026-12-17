@@ -291,6 +291,18 @@ abstract class L10n {
   /// **'可以連線（備用路線）'**
   String get statusReadyFallback;
 
+  /// No description provided for @statusReadyNoScreen.
+  ///
+  /// In zh, this message translates to:
+  /// **'可以連線・看不到畫面'**
+  String get statusReadyNoScreen;
+
+  /// No description provided for @statusReadyViewOnly.
+  ///
+  /// In zh, this message translates to:
+  /// **'可以連線・只能看'**
+  String get statusReadyViewOnly;
+
   /// No description provided for @statusUnreachable.
   ///
   /// In zh, this message translates to:
@@ -366,7 +378,7 @@ abstract class L10n {
   /// No description provided for @tailscaleDownBody.
   ///
   /// In zh, this message translates to:
-  /// **'打開 Tailscale App 並連上，清單上的電腦才連得上。'**
+  /// **'請打開 Tailscale App 並連上，再按「重試」。這台裝置連上 Tailscale，清單上的電腦才連得上。'**
   String get tailscaleDownBody;
 
   /// No description provided for @emptyTitle.

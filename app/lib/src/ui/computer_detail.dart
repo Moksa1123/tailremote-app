@@ -45,6 +45,7 @@ class ComputerDetail extends StatelessWidget {
     final s = r?.summary;
     final bp = Breakpoint.of(context);
     final bottom = MediaQuery.viewPaddingOf(context).bottom;
+    final unreachable = status == HostStatus.unreachable;
 
     Widget section(String title) => Padding(
           padding: const EdgeInsets.only(top: Space.xl, bottom: Space.s),
@@ -73,13 +74,19 @@ class ComputerDetail extends StatelessWidget {
           ),
         ]),
         const SizedBox(height: Space.l),
+        // 連不上時主要動作改成「重新診斷」；「連線」仍可按（診斷也可能誤判，不把路堵死）。
         Align(
           alignment: AlignmentDirectional.centerStart,
-          child: FilledButton.icon(
-            onPressed: status.canConnect ? onConnect : null,
-            icon: const Icon(Icons.play_arrow_rounded),
-            label: Text(l.actionConnect),
-          ),
+          child: unreachable
+              ? Wrap(spacing: Space.s, runSpacing: Space.s, children: [
+                  FilledButton.icon(onPressed: onDiagnose, icon: const Icon(Icons.refresh_rounded), label: Text(l.actionDiagnoseAgain)),
+                  OutlinedButton.icon(onPressed: onConnect, icon: const Icon(Icons.play_arrow_rounded), label: Text(l.actionConnect)),
+                ])
+              : FilledButton.icon(
+                  onPressed: onConnect,
+                  icon: const Icon(Icons.play_arrow_rounded),
+                  label: Text(l.actionConnect),
+                ),
         ),
 
         // 結論
@@ -105,15 +112,17 @@ class ComputerDetail extends StatelessWidget {
           }),
           section(l.stepsTitle),
           for (final (i, step) in r.steps.indexed) StepRow(step: step, last: i == r.steps.length - 1),
-          const SizedBox(height: Space.m),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: OutlinedButton.icon(
-              onPressed: status == HostStatus.checking ? null : onDiagnose,
-              icon: const Icon(Icons.refresh_rounded),
-              label: Text(l.actionDiagnoseAgain),
+          if (!unreachable) ...[
+            const SizedBox(height: Space.m),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: OutlinedButton.icon(
+                onPressed: status == HostStatus.checking ? null : onDiagnose,
+                icon: const Icon(Icons.refresh_rounded),
+                label: Text(l.actionDiagnoseAgain),
+              ),
             ),
-          ),
+          ],
         ],
 
         // 其他

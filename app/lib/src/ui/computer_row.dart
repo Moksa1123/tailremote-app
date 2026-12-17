@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 電腦清單的一列（§3.2、§3.3）：最少 72dp、通用圖示、名稱、狀態；右側「⋯」更多動作。
 // 寬螢幕：點一下＝選取（左側 4dp 色條＋底色＋selected 語意），雙擊或 Enter＝連線，右鍵＝選單。
-import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
+import 'package:flutter/gestures.dart' show PointerDeviceKind, kDoubleTapTimeout;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -65,6 +65,7 @@ class _ComputerRowState extends State<ComputerRow> {
   late final FocusNode _focus = widget.focusNode ?? FocusNode();
   bool _focused = false;
   DateTime? _lastTap;
+  PointerDeviceKind? _tapKind;
 
   @override
   void dispose() {
@@ -73,12 +74,15 @@ class _ComputerRowState extends State<ComputerRow> {
   }
 
   // 不同時用 onTap 和 onDoubleTap（會讓單擊延遲 300ms）；自己判斷第二下。
+  // 雙擊連線只給滑鼠：觸控平板點兩下太容易誤觸，觸控用「⋯」或詳細頁的連線按鈕。
   void _handleTap() {
     // 寬螢幕：點了就把焦點放在這列，接著按 Enter 就能連線（§3.3）。
     if (widget.selectable) _focus.requestFocus();
+    final mouse = _tapKind == PointerDeviceKind.mouse;
+    _tapKind = null;
     final now = DateTime.now();
-    final second = _lastTap != null && now.difference(_lastTap!) < kDoubleTapTimeout;
-    _lastTap = second ? null : now;
+    final second = mouse && _lastTap != null && now.difference(_lastTap!) < kDoubleTapTimeout;
+    _lastTap = second || !mouse ? null : now;
     if (second && widget.selectable && widget.onConnect != null) {
       widget.onConnect!();
     } else {
@@ -122,6 +126,7 @@ class _ComputerRowState extends State<ComputerRow> {
       child: InkWell(
             focusNode: _focus,
             borderRadius: BorderRadius.circular(Radii.list),
+            onTapDown: (d) => _tapKind = d.kind,
             onTap: _handleTap,
             onSecondaryTapDown: (d) => _menu.open(position: d.localPosition),
             onLongPress: () => _menu.open(),
@@ -150,6 +155,17 @@ class _ComputerRowState extends State<ComputerRow> {
           ),
     );
 
+    // Enter 只綁在列本身：焦點在「⋯」或它的選單時，Enter 要照常按那個按鈕或選項，不能變成連線。
+    final rowContent = widget.selectable && widget.onConnect != null
+        ? CallbackShortcuts(
+            bindings: {
+              const SingleActivator(LogicalKeyboardKey.enter): widget.onConnect!,
+              const SingleActivator(LogicalKeyboardKey.numpadEnter): widget.onConnect!,
+            },
+            child: content,
+          )
+        : content;
+
     final menuButton = MenuAnchor(
       controller: _menu,
       menuChildren: [
@@ -168,11 +184,11 @@ class _ComputerRowState extends State<ComputerRow> {
     );
 
     final selectedBg = widget.selectable && widget.selected;
-    Widget row = Material(
+    final row = Material(
       color: selectedBg ? c.secondaryContainer : c.surfaceContainerLow,
       borderRadius: BorderRadius.circular(Radii.list),
       child: Stack(children: [
-        content,
+        rowContent,
         // 選取指示：左側 4dp 色條（不只靠底色，§3.3）。
         if (selectedBg)
           PositionedDirectional(
@@ -190,15 +206,6 @@ class _ComputerRowState extends State<ComputerRow> {
       ]),
     );
 
-    if (widget.selectable && widget.onConnect != null) {
-      row = CallbackShortcuts(
-        bindings: {
-          const SingleActivator(LogicalKeyboardKey.enter): widget.onConnect!,
-          const SingleActivator(LogicalKeyboardKey.numpadEnter): widget.onConnect!,
-        },
-        child: row,
-      );
-    }
     return FocusRing(focused: _focused, child: row);
   }
 }

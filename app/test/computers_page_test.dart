@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,6 +17,8 @@ import 'package:remogate/src/probe.dart';
 import 'package:remogate/src/ui/app_theme.dart';
 import 'package:remogate/src/ui/computers_page.dart';
 import 'package:remogate/src/ui/locale.dart';
+import 'package:remogate/src/ui/status.dart';
+import 'package:remogate/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const tn = 'example-tailnet.ts.net';
@@ -146,6 +149,22 @@ void main() {
     if (!probe.pending.isCompleted) probe.pending.complete();
   });
 
+  test('有提醒時依嚴重度說會怎樣', () async {
+    final l = await L10n.delegate.load(appLocale);
+    final e = makeEntry(name: 'x', parsed: parseHostInput('https://x.$tn:7443'));
+    String label(List<StepKind> kinds) {
+      final r = ProbeReport(e)
+        ..reachable = true
+        ..steps.add(const ProbeStep(CheckState.ok, StepKind.webOk))
+        ..steps.addAll([for (final k in kinds) ProbeStep(CheckState.warn, k)]);
+      return HostStatus.readyWithIssues.label(l, r);
+    }
+
+    expect(label([StepKind.noScreenRecording, StepKind.noAccessibility]), '可以連線・看不到畫面');
+    expect(label([StepKind.noAccessibility]), '可以連線・只能看');
+    expect(label([StepKind.portClosed, StepKind.webForbidden]), '可以連線・有 2 個提醒');
+  });
+
   group('手機（360 寬）', () {
     testWidgets('清單：五種狀態、報讀整列一句、點列依狀態連線或看原因', (tester) async {
       setSize(tester, const Size(360, 780));
@@ -157,7 +176,7 @@ void main() {
       expect(find.textContaining('可以連線・32 毫秒'), findsOneWidget);
       expect(find.textContaining('連不上・點看原因'), findsOneWidget);
       expect(find.textContaining('可以連線（備用路線）'), findsOneWidget);
-      expect(find.textContaining('可以連線・有 1 個提醒'), findsOneWidget);
+      expect(find.textContaining('可以連線・只能看'), findsOneWidget); // 缺輔助使用權限
       expect(find.textContaining('檢查中'), findsOneWidget);
       expect(find.bySemanticsLabel('Studio MacBook，可以連線・32 毫秒'), findsOneWidget);
       expect(find.byTooltip('家裡桌機 的更多動作'), findsOneWidget);
@@ -177,8 +196,10 @@ void main() {
       expect(find.text('診斷步驟'), findsOneWidget);
       expect(find.text('這台裝置找不到電腦名稱'), findsOneWidget);
       expect(find.text('找不到這台電腦。'), findsOneWidget);
-      expect(find.widgetWithText(FilledButton, '連線'), findsOneWidget);
-      expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, '連線')).onPressed, isNull);
+      // 連不上：主要按鈕是「重新診斷」，「連線」降為外框按鈕但仍可按；底下不再重複一顆重新診斷
+      expect(find.widgetWithText(FilledButton, '重新診斷'), findsOneWidget);
+      expect(find.text('重新診斷'), findsOneWidget);
+      expect(tester.widget<OutlinedButton>(find.widgetWithText(OutlinedButton, '連線')).onPressed, isNotNull);
       await saveShot(tester, 'detail_unreachable_360');
     });
 
@@ -264,6 +285,15 @@ void main() {
       expect(field.decoration!.errorText, contains('短名稱'));
       await saveShot(tester, 'add_error_360');
 
+      // 從名稱欄按「完成」送出時出錯：焦點回到網址欄（毒舌第二階段必修 2）
+      await tester.tap(find.byType(TextField).last);
+      await tester.pump();
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await settle(tester);
+      final urlEditable = tester.widget<EditableText>(
+          find.descendant(of: find.byType(TextField).first, matching: find.byType(EditableText)));
+      expect(urlEditable.focusNode.hasPrimaryFocus, isTrue);
+
       await tester.enterText(find.byType(TextField).first, 'http://192.168.1.10:7444');
       await tester.tap(find.widgetWithText(FilledButton, '加入'));
       await settle(tester);
@@ -296,10 +326,18 @@ void main() {
       expect(sem.flagsCollection.isSelected, ui.Tristate.isTrue);
       await saveShot(tester, 'wide_1280');
 
-      // 雙擊連線
+      // 觸控點兩下不連線（平板容易誤觸），只是選取
       await tester.tap(find.text('Studio MacBook').first);
       await tester.pump(const Duration(milliseconds: 50));
       await tester.tap(find.text('Studio MacBook').first);
+      await settle(tester);
+      expect(find.text('VIEWER Studio MacBook'), findsNothing);
+
+      // 滑鼠雙擊連線
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(find.text('Studio MacBook').first, kind: PointerDeviceKind.mouse);
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.tap(find.text('Studio MacBook').first, kind: PointerDeviceKind.mouse);
       await settle(tester);
       expect(find.text('VIEWER Studio MacBook'), findsOneWidget);
       tester.state<NavigatorState>(find.byType(Navigator).first).pop();
@@ -309,6 +347,45 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await settle(tester);
       expect(find.text('VIEWER Studio MacBook'), findsOneWidget);
+    });
+
+    testWidgets('Tab 到「⋯」按 Enter 是開選單不是連線；選單裡 Enter 選刪除會跳確認', (tester) async {
+      setSize(tester, const Size(1280, 800));
+      addTearDown(tester.view.reset);
+      final m = await makeModel(probe);
+      await tester.pumpWidget(harness(m));
+      await settle(tester);
+
+      await tester.tap(find.text('Linux 伺服器'));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      final focused = FocusManager.instance.primaryFocus?.context;
+      expect(focused, isNotNull);
+      final tip = focused!.findAncestorWidgetOfExactType<Tooltip>();
+      expect(tip?.message, 'Linux 伺服器 的更多動作');
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await settle(tester);
+      expect(find.textContaining('VIEWER'), findsNothing);
+      expect(find.widgetWithText(MenuItemButton, '刪除'), findsOneWidget);
+
+      bool onDelete() {
+        final ctx = FocusManager.instance.primaryFocus?.context;
+        final item = ctx?.findAncestorWidgetOfExactType<MenuItemButton>();
+        final child = item?.child;
+        return child is Text && child.data == '刪除';
+      }
+
+      for (var i = 0; i < 8 && !onDelete(); i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+        await tester.pump();
+      }
+      expect(onDelete(), isTrue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await settle(tester);
+      expect(find.textContaining('VIEWER'), findsNothing);
+      expect(find.text('要刪除「Linux 伺服器」嗎？'), findsOneWidget);
     });
 
     testWidgets('手機上開著詳細頁時視窗變寬：改在雙欄選取那台（§3.3）', (tester) async {

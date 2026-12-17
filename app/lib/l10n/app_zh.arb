@@ -39,6 +39,8 @@
   "statusReadyIssues": "可以連線・有 {n} 個提醒",
   "@statusReadyIssues": {"placeholders": {"n": {"type": "int"}}},
   "statusReadyFallback": "可以連線（備用路線）",
+  "statusReadyNoScreen": "可以連線・看不到畫面",
+  "statusReadyViewOnly": "可以連線・只能看",
   "statusUnreachable": "連不上・點看原因",
   "statusUnreachableShort": "連不上",
   "statusChecking": "檢查中",
@@ -58,7 +60,7 @@
   "@computerCount": {"placeholders": {"n": {"type": "int"}}},
 
   "tailscaleDownTitle": "這台裝置的 Tailscale 沒有連上",
-  "tailscaleDownBody": "打開 Tailscale App 並連上，清單上的電腦才連得上。",
+  "tailscaleDownBody": "請打開 Tailscale App 並連上，再按「重試」。這台裝置連上 Tailscale，清單上的電腦才連得上。",
 
   "emptyTitle": "還沒有電腦",
   "emptyBody": "在要控制的電腦打開 TailRemote，複製它顯示的網址，再按「新增電腦」貼上。",
