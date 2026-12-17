@@ -87,11 +87,13 @@ void main() {
     final released = await input.keys(releaseAllMods);
     debugPrint('BRIDGE shift=$sent release=$released');
     expect(sent, isTrue);
+    await tester.pump(const Duration(seconds: 1));
+    await shot(tester, '04b-after-bridge'); // 看 stage.focus() 有沒有叫出系統鍵盤或捲動畫面
 
     // 快捷鍵面板：只打開看，不按（不在遠端做任何動作）。
     tester.widget<ViewerShell>(find.byType(ViewerShell)).onShortcuts();
     await tester.pumpAndSettle(const Duration(milliseconds: 300), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 10));
-    expect(find.text('我的巨集'), findsOneWidget);
+    expect(find.byType(SegmentedButton<HostOs>), findsOneWidget);
     await shot(tester, '05-shortcuts');
   });
 }
