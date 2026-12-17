@@ -6,7 +6,7 @@
 
 <p align="center"><b>English</b> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a></p>
 
-> Not affiliated with [TailRemote](https://tailremote.com) (Lewis Orton) or Tailscale Inc. The computer you control needs the TailRemote host and Tailscale installed.
+> Not affiliated with [TailRemote](https://tailremote.com) ([GitHub](https://github.com/LewisOrton/tailremote), Lewis Orton) or Tailscale Inc. The computer you control needs the TailRemote host and Tailscale installed.
 >
 > The app's interface is currently in Traditional Chinese only. The screenshots below show it.
 
@@ -42,7 +42,7 @@ RemoGate handles all three: **remember computers → diagnose → comfortable re
 - ✥ **Floating arrow pad**: hold to repeat; drag it anywhere or snap it to a corner.
 - 🀄 **Typing row**: type with your phone's own input method (Chinese, Japanese, Korean…) and send; optionally press Enter after sending.
 - ⚡ **Shortcut panel**: switches automatically for Windows or Mac hosts (Alt+Tab, Win+D, Task Manager, ⌘Tab, Spotlight, screenshots…).
-- 🧰 **⋯ More keys**: F1–F12, Home / End / PgUp / PgDn, Del, Ins, PrtSc, Ctrl+Alt+Del (press and hold, to prevent accidents).
+- 🧰 **⋯ More keys**: F1–F12, Home / End / PgUp / PgDn, Del, Ins, PrtSc, Ctrl+Alt+Del (Windows hosts only; press and hold, to prevent accidents). For Mac hosts, Ins, PrtSc and the media keys are hidden because a Mac can't receive them.
 - 🧩 **Custom macros**: save a sequence of keys, text and pauses and run it with one tap.
 - 🔊 **Media keys**: volume, mute, play / pause.
 
@@ -120,7 +120,20 @@ When a connection fails, the cause is usually on the phone, not the computer:
 | Arrow keys | ✥ opens the floating pad; hold to repeat | Arrow keys on the key bar |
 | Disconnect | 結束連線 (Disconnect) on the toolbar, or Back | Same |
 
-Mouse and touch (click, drag, scroll, pinch to zoom) are handled by the TailRemote viewer itself.
+**Mouse and touch** are handled by the TailRemote viewer itself, not by RemoGate's key bar. The default is trackpad mode:
+
+| Gesture | Result |
+|---|---|
+| Drag one finger | Move the pointer |
+| Tap | Left-click at the pointer |
+| Hold ~0.5 s, then drag | Drag with the left button held |
+| Two-finger tap | Right-click |
+| Two-finger drag | Scroll the remote screen |
+| Pinch | Zoom in / out (on the phone only) |
+| Three-finger drag | Pan around while zoomed in |
+| "Mouse" on the viewer toolbar | Shows on-screen mouse buttons (left, wheel, right) and switches between trackpad mode and direct mode (the pointer goes where your finger touches) |
+
+On-screen wheel: slide up / down to scroll; drag away and hold still to keep scrolling; tap for a middle-click.
 
 ## Command-line tools
 

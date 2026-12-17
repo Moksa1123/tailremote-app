@@ -6,7 +6,7 @@
 
 <p align="center"><a href="README.md">English</a> · <b>繁體中文</b> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a></p>
 
-> 本專案與 [TailRemote](https://tailremote.com)（Lewis Orton）及 Tailscale Inc. 無關聯。被控制的電腦要先裝好 TailRemote 主機與 Tailscale。
+> 本專案與 [TailRemote](https://tailremote.com)（[GitHub](https://github.com/LewisOrton/tailremote)，Lewis Orton）及 Tailscale Inc. 無關聯。被控制的電腦要先裝好 TailRemote 主機與 Tailscale。
 
 <p align="center">
   <img src="docs/images/computers.webp" width="200" alt="電腦清單：每台電腦顯示能不能連線">
@@ -40,7 +40,7 @@ RemoGate 把這三件事做好：**記住電腦 → 診斷 → 好用的遠端�
 - ✥ **浮動方向鍵**：按住會連續移動；可以拖曳，或選放在四個角。
 - 🀄 **打字列**：用手機自己的輸入法打中文再送出，可設定送出後自動按 Enter。
 - ⚡ **快捷鍵面板**：依主機是 Windows 或 Mac 自動切換（Alt+Tab、Win+D、工作管理員、⌘Tab、Spotlight、截圖…）。
-- 🧰 **⋯ 更多鍵**：F1–F12、Home／End／PgUp／PgDn、Del、Ins、PrtSc、Ctrl+Alt+Del（要長按，避免誤觸）。
+- 🧰 **⋯ 更多鍵**：F1–F12、Home／End／PgUp／PgDn、Del、Ins、PrtSc、Ctrl+Alt+Del（只在 Windows 主機出現，要長按，避免誤觸）。連到 Mac 主機時，Ins、PrtSc 和媒體鍵會自動隱藏（Mac 收不到這些鍵）。
 - 🧩 **自訂巨集**：把一串按鍵、文字、等待存起來一鍵執行。
 - 🔊 **媒體鍵**：音量、靜音、播放／暫停。
 
@@ -118,7 +118,20 @@ flutter build macos          # macOS（要在 Mac 上，需 Xcode）
 | 方向鍵 | ✥ 開浮動方向鍵，按住連續移動 | 鍵盤列的方向鍵 |
 | 結束連線 | 工具列「結束連線」，或按返回鍵 | 同左 |
 
-滑鼠與觸控（點擊、拖曳、捲動、雙指縮放）由 TailRemote 檢視器本身處理。
+**滑鼠與觸控**由 TailRemote 檢視器本身處理（不是 RemoGate 的按鍵列）。預設是「觸控板模式」：
+
+| 手勢 | 效果 |
+|---|---|
+| 單指拖曳 | 移動游標 |
+| 點一下 | 在游標位置按左鍵 |
+| 長按約 0.5 秒再拖 | 按住左鍵拖曳 |
+| 雙指點一下 | 右鍵 |
+| 雙指平行拖曳 | 捲動遠端畫面 |
+| 雙指張合 | 放大／縮小（只放大手機上的畫面） |
+| 三指拖曳 | 放大後移動畫面 |
+| 檢視器工具列的「Mouse」 | 顯示畫面上的滑鼠鍵（左鍵、滾輪、右鍵），並在觸控板模式與直接點擊模式（手指點哪，游標就在哪）之間切換 |
+
+畫面上的滾輪：上下滑＝捲動；拖開後停住不放＝持續捲動；點一下＝中鍵。
 
 ## 電腦上的命令列工具
 

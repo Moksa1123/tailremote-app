@@ -6,7 +6,7 @@
 
 <p align="center"><a href="README.md">English</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <b>한국어</b></p>
 
-> 이 프로젝트는 [TailRemote](https://tailremote.com)(Lewis Orton) 및 Tailscale Inc.와 관련이 없습니다. 제어할 컴퓨터에는 TailRemote 호스트와 Tailscale이 설치되어 있어야 합니다.
+> 이 프로젝트는 [TailRemote](https://tailremote.com)([GitHub](https://github.com/LewisOrton/tailremote), Lewis Orton) 및 Tailscale Inc.와 관련이 없습니다. 제어할 컴퓨터에는 TailRemote 호스트와 Tailscale이 설치되어 있어야 합니다.
 >
 > 앱 화면은 현재 번체 중국어만 지원합니다(아래 스크린샷도 마찬가지입니다).
 
@@ -42,7 +42,7 @@ RemoGate는 이 세 가지를 해결합니다: **컴퓨터 기억 → 진단 →
 - ✥ **떠 있는 방향키**: 누르고 있으면 계속 입력됩니다. 끌어서 옮기거나 네 모서리 중 하나에 둘 수 있습니다.
 - 🀄 **입력 줄**: 휴대폰의 기본 입력기(한글, 중국어, 일본어 등)로 입력한 뒤 보냅니다. 보낸 뒤 Enter를 누르도록 설정할 수도 있습니다.
 - ⚡ **단축키 패널**: 호스트가 Windows인지 Mac인지에 따라 자동 전환(Alt+Tab, Win+D, 작업 관리자, ⌘Tab, Spotlight, 스크린샷 등).
-- 🧰 **⋯ 더 많은 키**: F1–F12, Home / End / PgUp / PgDn, Del, Ins, PrtSc, Ctrl+Alt+Del(실수 방지를 위해 길게 누르기).
+- 🧰 **⋯ 더 많은 키**: F1–F12, Home / End / PgUp / PgDn, Del, Ins, PrtSc, Ctrl+Alt+Del(Windows 호스트에서만 표시, 실수 방지를 위해 길게 누르기). Mac 호스트에서는 Mac이 받을 수 없는 Ins, PrtSc, 미디어 키가 자동으로 숨겨집니다.
 - 🧩 **사용자 매크로**: 키, 텍스트, 대기 시간을 묶어 저장하고 한 번에 실행합니다.
 - 🔊 **미디어 키**: 볼륨, 음소거, 재생 / 일시 정지.
 
@@ -120,7 +120,20 @@ flutter build macos          # macOS (Xcode가 있는 Mac에서)
 | 방향키 | ✥로 떠 있는 방향키를 열고, 누르고 있으면 계속 입력 | 키 바의 방향키 |
 | 연결 종료 | 툴바의 '結束連線'(연결 종료) 또는 뒤로 가기 | 동일 |
 
-마우스와 터치 조작(클릭, 드래그, 스크롤, 두 손가락 확대)은 TailRemote 뷰어가 직접 처리합니다.
+**마우스와 터치 조작**은 RemoGate의 키 바가 아니라 TailRemote 뷰어가 직접 처리합니다. 기본값은 '트랙패드 모드'입니다:
+
+| 제스처 | 동작 |
+|---|---|
+| 한 손가락 드래그 | 포인터 이동 |
+| 탭 | 포인터 위치에서 왼쪽 클릭 |
+| 약 0.5초 길게 누른 뒤 드래그 | 왼쪽 버튼을 누른 채 드래그 |
+| 두 손가락 탭 | 오른쪽 클릭 |
+| 두 손가락 평행 드래그 | 원격 화면 스크롤 |
+| 핀치 | 확대 / 축소(휴대폰 화면에서만) |
+| 세 손가락 드래그 | 확대한 상태에서 화면 이동 |
+| 뷰어 툴바의 'Mouse' | 화면 마우스 버튼(왼쪽, 휠, 오른쪽)을 표시하고, 트랙패드 모드와 직접 터치 모드(손가락이 닿은 곳으로 포인터 이동)를 전환 |
+
+화면 휠: 위아래로 밀면 스크롤, 멀리 끌어서 멈춰 두면 계속 스크롤, 탭하면 가운데 클릭.
 
 ## 명령줄 도구
 
