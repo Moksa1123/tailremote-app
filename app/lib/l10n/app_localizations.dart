@@ -1,0 +1,1068 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations_zh.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of L10n
+/// returned by `L10n.of(context)`.
+///
+/// Applications need to include `L10n.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'l10n/app_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: L10n.localizationsDelegates,
+///   supportedLocales: L10n.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the L10n.supportedLocales
+/// property.
+abstract class L10n {
+  L10n(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static L10n of(BuildContext context) {
+    return Localizations.of<L10n>(context, L10n)!;
+  }
+
+  static const LocalizationsDelegate<L10n> delegate = _L10nDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[Locale('zh')];
+
+  /// App 名稱
+  ///
+  /// In zh, this message translates to:
+  /// **'RemoGate 遙控門'**
+  String get appTitle;
+
+  /// No description provided for @appBarTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'RemoGate'**
+  String get appBarTitle;
+
+  /// No description provided for @navComputers.
+  ///
+  /// In zh, this message translates to:
+  /// **'我的電腦'**
+  String get navComputers;
+
+  /// No description provided for @navHelp.
+  ///
+  /// In zh, this message translates to:
+  /// **'求助'**
+  String get navHelp;
+
+  /// No description provided for @navSettings.
+  ///
+  /// In zh, this message translates to:
+  /// **'設定'**
+  String get navSettings;
+
+  /// No description provided for @actionConnect.
+  ///
+  /// In zh, this message translates to:
+  /// **'連線'**
+  String get actionConnect;
+
+  /// No description provided for @actionEndConnection.
+  ///
+  /// In zh, this message translates to:
+  /// **'結束連線'**
+  String get actionEndConnection;
+
+  /// No description provided for @actionDiagnose.
+  ///
+  /// In zh, this message translates to:
+  /// **'診斷'**
+  String get actionDiagnose;
+
+  /// No description provided for @actionDiagnoseAgain.
+  ///
+  /// In zh, this message translates to:
+  /// **'重新診斷'**
+  String get actionDiagnoseAgain;
+
+  /// No description provided for @actionDiagnoseAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部重新診斷'**
+  String get actionDiagnoseAll;
+
+  /// No description provided for @actionRetry.
+  ///
+  /// In zh, this message translates to:
+  /// **'重試'**
+  String get actionRetry;
+
+  /// No description provided for @actionSeeReason.
+  ///
+  /// In zh, this message translates to:
+  /// **'看原因'**
+  String get actionSeeReason;
+
+  /// No description provided for @actionRefresh.
+  ///
+  /// In zh, this message translates to:
+  /// **'重新整理'**
+  String get actionRefresh;
+
+  /// No description provided for @actionAddComputer.
+  ///
+  /// In zh, this message translates to:
+  /// **'新增電腦'**
+  String get actionAddComputer;
+
+  /// No description provided for @actionGotIt.
+  ///
+  /// In zh, this message translates to:
+  /// **'知道了'**
+  String get actionGotIt;
+
+  /// No description provided for @actionCancel.
+  ///
+  /// In zh, this message translates to:
+  /// **'取消'**
+  String get actionCancel;
+
+  /// No description provided for @actionSave.
+  ///
+  /// In zh, this message translates to:
+  /// **'儲存'**
+  String get actionSave;
+
+  /// No description provided for @actionDelete.
+  ///
+  /// In zh, this message translates to:
+  /// **'刪除'**
+  String get actionDelete;
+
+  /// No description provided for @actionUndo.
+  ///
+  /// In zh, this message translates to:
+  /// **'復原'**
+  String get actionUndo;
+
+  /// No description provided for @actionClose.
+  ///
+  /// In zh, this message translates to:
+  /// **'關閉'**
+  String get actionClose;
+
+  /// No description provided for @actionRename.
+  ///
+  /// In zh, this message translates to:
+  /// **'改名稱'**
+  String get actionRename;
+
+  /// No description provided for @actionQr.
+  ///
+  /// In zh, this message translates to:
+  /// **'QR code'**
+  String get actionQr;
+
+  /// No description provided for @actionCopyUrl.
+  ///
+  /// In zh, this message translates to:
+  /// **'複製網址'**
+  String get actionCopyUrl;
+
+  /// No description provided for @actionSearch.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜尋'**
+  String get actionSearch;
+
+  /// No description provided for @actionCloseSearch.
+  ///
+  /// In zh, this message translates to:
+  /// **'關閉搜尋'**
+  String get actionCloseSearch;
+
+  /// No description provided for @actionAdd.
+  ///
+  /// In zh, this message translates to:
+  /// **'加入'**
+  String get actionAdd;
+
+  /// No description provided for @actionAddAnyway.
+  ///
+  /// In zh, this message translates to:
+  /// **'仍要加入'**
+  String get actionAddAnyway;
+
+  /// No description provided for @actionMore.
+  ///
+  /// In zh, this message translates to:
+  /// **'更多動作'**
+  String get actionMore;
+
+  /// No description provided for @actionShowDetails.
+  ///
+  /// In zh, this message translates to:
+  /// **'詳細資料'**
+  String get actionShowDetails;
+
+  /// No description provided for @statusReady.
+  ///
+  /// In zh, this message translates to:
+  /// **'可以連線'**
+  String get statusReady;
+
+  /// No description provided for @statusReadyLatency.
+  ///
+  /// In zh, this message translates to:
+  /// **'可以連線・{ms} 毫秒'**
+  String statusReadyLatency(int ms);
+
+  /// No description provided for @statusReadyIssues.
+  ///
+  /// In zh, this message translates to:
+  /// **'可以連線・有 {n} 個提醒'**
+  String statusReadyIssues(int n);
+
+  /// No description provided for @statusReadyFallback.
+  ///
+  /// In zh, this message translates to:
+  /// **'可以連線（備用路線）'**
+  String get statusReadyFallback;
+
+  /// No description provided for @statusReadyNoScreen.
+  ///
+  /// In zh, this message translates to:
+  /// **'可以連線・看不到畫面'**
+  String get statusReadyNoScreen;
+
+  /// No description provided for @statusReadyViewOnly.
+  ///
+  /// In zh, this message translates to:
+  /// **'可以連線・只能看'**
+  String get statusReadyViewOnly;
+
+  /// No description provided for @statusUnreachable.
+  ///
+  /// In zh, this message translates to:
+  /// **'連不上・點看原因'**
+  String get statusUnreachable;
+
+  /// No description provided for @statusUnreachableShort.
+  ///
+  /// In zh, this message translates to:
+  /// **'連不上'**
+  String get statusUnreachableShort;
+
+  /// No description provided for @statusChecking.
+  ///
+  /// In zh, this message translates to:
+  /// **'檢查中'**
+  String get statusChecking;
+
+  /// No description provided for @statusUnchecked.
+  ///
+  /// In zh, this message translates to:
+  /// **'還沒檢查'**
+  String get statusUnchecked;
+
+  /// No description provided for @fallbackRouteExplain.
+  ///
+  /// In zh, this message translates to:
+  /// **'這台裝置的 DNS 查不到電腦名稱，App 改用 MagicDNS 找到它。'**
+  String get fallbackRouteExplain;
+
+  /// No description provided for @shortcutsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'快捷鍵'**
+  String get shortcutsTitle;
+
+  /// No description provided for @listSemantics.
+  ///
+  /// In zh, this message translates to:
+  /// **'{name}，{status}'**
+  String listSemantics(String name, String status);
+
+  /// No description provided for @moreActionsFor.
+  ///
+  /// In zh, this message translates to:
+  /// **'{name} 的更多動作'**
+  String moreActionsFor(String name);
+
+  /// No description provided for @searchHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜尋電腦名稱'**
+  String get searchHint;
+
+  /// No description provided for @searchNoResult.
+  ///
+  /// In zh, this message translates to:
+  /// **'找不到「{query}」'**
+  String searchNoResult(String query);
+
+  /// No description provided for @computerCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'{n} 台電腦'**
+  String computerCount(int n);
+
+  /// No description provided for @tailscaleDownTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'這台裝置的 Tailscale 沒有連上'**
+  String get tailscaleDownTitle;
+
+  /// No description provided for @tailscaleDownBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'請打開 Tailscale App 並連上，再按「重試」。這台裝置連上 Tailscale，清單上的電腦才連得上。'**
+  String get tailscaleDownBody;
+
+  /// No description provided for @emptyTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'還沒有電腦'**
+  String get emptyTitle;
+
+  /// No description provided for @emptyBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'在要控制的電腦打開 TailRemote，複製它顯示的網址，再按「新增電腦」貼上。'**
+  String get emptyBody;
+
+  /// No description provided for @noSelection.
+  ///
+  /// In zh, this message translates to:
+  /// **'選一台電腦看詳細資料'**
+  String get noSelection;
+
+  /// No description provided for @deleteTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'要刪除「{name}」嗎？'**
+  String deleteTitle(String name);
+
+  /// No description provided for @deleteBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'只會從清單移除，不會動到那台電腦。'**
+  String get deleteBody;
+
+  /// No description provided for @deletedSnack.
+  ///
+  /// In zh, this message translates to:
+  /// **'已刪除「{name}」'**
+  String deletedSnack(String name);
+
+  /// No description provided for @renameTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'改名稱'**
+  String get renameTitle;
+
+  /// No description provided for @fieldName.
+  ///
+  /// In zh, this message translates to:
+  /// **'名稱'**
+  String get fieldName;
+
+  /// No description provided for @copiedSnack.
+  ///
+  /// In zh, this message translates to:
+  /// **'已複製網址'**
+  String get copiedSnack;
+
+  /// No description provided for @qrTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'用手機開啟「{name}」'**
+  String qrTitle(String name);
+
+  /// No description provided for @qrBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'手機先打開 Tailscale，再用相機掃描；或在手機的 RemoGate 新增這個網址。'**
+  String get qrBody;
+
+  /// No description provided for @infoOs.
+  ///
+  /// In zh, this message translates to:
+  /// **'作業系統'**
+  String get infoOs;
+
+  /// No description provided for @infoVersion.
+  ///
+  /// In zh, this message translates to:
+  /// **'TailRemote 版本'**
+  String get infoVersion;
+
+  /// No description provided for @infoLastConnected.
+  ///
+  /// In zh, this message translates to:
+  /// **'上次連線'**
+  String get infoLastConnected;
+
+  /// No description provided for @infoNeverConnected.
+  ///
+  /// In zh, this message translates to:
+  /// **'還沒連線過'**
+  String get infoNeverConnected;
+
+  /// No description provided for @infoMode.
+  ///
+  /// In zh, this message translates to:
+  /// **'連線方式'**
+  String get infoMode;
+
+  /// No description provided for @modeTailscale.
+  ///
+  /// In zh, this message translates to:
+  /// **'Tailscale'**
+  String get modeTailscale;
+
+  /// No description provided for @modeDirect.
+  ///
+  /// In zh, this message translates to:
+  /// **'直連（區網）'**
+  String get modeDirect;
+
+  /// No description provided for @infoUrl.
+  ///
+  /// In zh, this message translates to:
+  /// **'網址'**
+  String get infoUrl;
+
+  /// No description provided for @infoUnknown.
+  ///
+  /// In zh, this message translates to:
+  /// **'不知道'**
+  String get infoUnknown;
+
+  /// No description provided for @updateAvailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'電腦的 TailRemote 有新版 {version}'**
+  String updateAvailable(String version);
+
+  /// No description provided for @whyTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'結論'**
+  String get whyTitle;
+
+  /// No description provided for @stepsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'診斷步驟'**
+  String get stepsTitle;
+
+  /// No description provided for @otherTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'其他'**
+  String get otherTitle;
+
+  /// No description provided for @notDiagnosed.
+  ///
+  /// In zh, this message translates to:
+  /// **'這台電腦還沒診斷，按「診斷」看能不能連線。'**
+  String get notDiagnosed;
+
+  /// No description provided for @diagnosing.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在診斷，大約要幾秒鐘。'**
+  String get diagnosing;
+
+  /// No description provided for @timeJustNow.
+  ///
+  /// In zh, this message translates to:
+  /// **'剛剛'**
+  String get timeJustNow;
+
+  /// No description provided for @timeMinutesAgo.
+  ///
+  /// In zh, this message translates to:
+  /// **'{n} 分鐘前'**
+  String timeMinutesAgo(int n);
+
+  /// No description provided for @timeToday.
+  ///
+  /// In zh, this message translates to:
+  /// **'今天 {hm}'**
+  String timeToday(String hm);
+
+  /// No description provided for @timeYesterday.
+  ///
+  /// In zh, this message translates to:
+  /// **'昨天 {hm}'**
+  String timeYesterday(String hm);
+
+  /// No description provided for @timeDate.
+  ///
+  /// In zh, this message translates to:
+  /// **'{month}/{day} {hm}'**
+  String timeDate(int month, int day, String hm);
+
+  /// No description provided for @addTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'新增電腦'**
+  String get addTitle;
+
+  /// No description provided for @fieldUrl.
+  ///
+  /// In zh, this message translates to:
+  /// **'TailRemote 網址'**
+  String get fieldUrl;
+
+  /// No description provided for @fieldUrlHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'https://my-pc.example-tailnet.ts.net:7443'**
+  String get fieldUrlHint;
+
+  /// No description provided for @fieldNameOptional.
+  ///
+  /// In zh, this message translates to:
+  /// **'名稱（可留空）'**
+  String get fieldNameOptional;
+
+  /// No description provided for @fieldNameHelper.
+  ///
+  /// In zh, this message translates to:
+  /// **'留空就用電腦名稱'**
+  String get fieldNameHelper;
+
+  /// No description provided for @addHelp.
+  ///
+  /// In zh, this message translates to:
+  /// **'在要控制的電腦打開 TailRemote，複製它顯示的網址貼到這裡。'**
+  String get addHelp;
+
+  /// No description provided for @urlEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'請貼上電腦的 TailRemote 網址。'**
+  String get urlEmpty;
+
+  /// No description provided for @urlUnparseable.
+  ///
+  /// In zh, this message translates to:
+  /// **'看不懂這個網址，請貼像 https://my-pc.example-tailnet.ts.net:7443 的格式。'**
+  String get urlUnparseable;
+
+  /// No description provided for @urlHasCredentials.
+  ///
+  /// In zh, this message translates to:
+  /// **'網址裡不能夾帶帳號密碼，請刪掉 @ 前面那段。'**
+  String get urlHasCredentials;
+
+  /// No description provided for @urlHasToken.
+  ///
+  /// In zh, this message translates to:
+  /// **'網址裡有 token。請刪掉 ?token=… 再貼；token 在連線時於電腦的登入畫面輸入，App 不會存。'**
+  String get urlHasToken;
+
+  /// No description provided for @urlTokenLink.
+  ///
+  /// In zh, this message translates to:
+  /// **'這是含 token 的登入連結（/T/…）。請只貼 http://IP:7444。'**
+  String get urlTokenLink;
+
+  /// No description provided for @urlBadScheme.
+  ///
+  /// In zh, this message translates to:
+  /// **'只支援 https://（Tailscale）或 http://IP（直連模式）。'**
+  String get urlBadScheme;
+
+  /// No description provided for @urlHttpNeedsPrivateIp.
+  ///
+  /// In zh, this message translates to:
+  /// **'http:// 只能用在私有網段或 Tailscale 的 IP（10.x、172.16–31.x、192.168.x、100.64–127.x）。電腦名稱請用 https://。'**
+  String get urlHttpNeedsPrivateIp;
+
+  /// No description provided for @urlBadPort.
+  ///
+  /// In zh, this message translates to:
+  /// **'連接埠要是 1 到 65535 的整數。'**
+  String get urlBadPort;
+
+  /// No description provided for @urlHttpsWithIp.
+  ///
+  /// In zh, this message translates to:
+  /// **'不能用 IP 開 https：憑證只認完整的電腦名稱（例如 my-pc.example-tailnet.ts.net）。要用 IP 請改用直連模式 http://100.x.x.x:7444。'**
+  String get urlHttpsWithIp;
+
+  /// No description provided for @urlBadHostname.
+  ///
+  /// In zh, this message translates to:
+  /// **'電腦名稱只能有英文小寫、數字和「-」，用「.」分段。'**
+  String get urlBadHostname;
+
+  /// No description provided for @urlShortName.
+  ///
+  /// In zh, this message translates to:
+  /// **'「{name}」是短名稱，請改用完整名稱，例如 {name}.example-tailnet.ts.net（Tailscale App 的機器詳細資料裡可以複製）。'**
+  String urlShortName(String name);
+
+  /// No description provided for @urlDirectPlainHttp.
+  ///
+  /// In zh, this message translates to:
+  /// **'直連模式是純 HTTP，只在家裡區網或 Tailscale 裡用；電腦要先開「LAN / VPN 直連」。'**
+  String get urlDirectPlainHttp;
+
+  /// No description provided for @urlDirectLanIp.
+  ///
+  /// In zh, this message translates to:
+  /// **'這是區網 IP，離開家裡的 Wi-Fi 就連不上；外出請用 100.x 的 Tailscale IP。'**
+  String get urlDirectLanIp;
+
+  /// No description provided for @urlNotTsNet.
+  ///
+  /// In zh, this message translates to:
+  /// **'這不是 .ts.net 名稱。用 Tailscale 時請改用 MagicDNS 完整名稱；自架網域請確認憑證有效。'**
+  String get urlNotTsNet;
+
+  /// No description provided for @urlMissingTailnet.
+  ///
+  /// In zh, this message translates to:
+  /// **'名稱好像少了 tailnet 那一段，完整格式是 機器.tailnet.ts.net。'**
+  String get urlMissingTailnet;
+
+  /// No description provided for @urlHttpsOnDirectPort.
+  ///
+  /// In zh, this message translates to:
+  /// **'7444 是直連模式（純 HTTP）的連接埠，https 應該用 7443。'**
+  String get urlHttpsOnDirectPort;
+
+  /// No description provided for @urlDuplicate.
+  ///
+  /// In zh, this message translates to:
+  /// **'這台電腦已經在清單裡了。'**
+  String get urlDuplicate;
+
+  /// No description provided for @stepTailscaleUp.
+  ///
+  /// In zh, this message translates to:
+  /// **'這台裝置的 Tailscale 已連上'**
+  String get stepTailscaleUp;
+
+  /// No description provided for @stepTailscaleDown.
+  ///
+  /// In zh, this message translates to:
+  /// **'這台裝置的 Tailscale 沒有連上'**
+  String get stepTailscaleDown;
+
+  /// No description provided for @hintStepTailscaleDown.
+  ///
+  /// In zh, this message translates to:
+  /// **'打開 Tailscale App 並連上。手機一次只能開一個 VPN，其他 VPN 要先關。'**
+  String get hintStepTailscaleDown;
+
+  /// No description provided for @stepDirectNeedsToken.
+  ///
+  /// In zh, this message translates to:
+  /// **'電腦的直連模式有開'**
+  String get stepDirectNeedsToken;
+
+  /// No description provided for @hintStepDirectNeedsToken.
+  ///
+  /// In zh, this message translates to:
+  /// **'第一次連線時要在登入畫面輸入登入碼。'**
+  String get hintStepDirectNeedsToken;
+
+  /// No description provided for @detailStepDirectNeedsToken.
+  ///
+  /// In zh, this message translates to:
+  /// **'登入碼就是電腦上 TailRemote 直連模式顯示的 token；App 不會存。'**
+  String get detailStepDirectNeedsToken;
+
+  /// No description provided for @stepDirectOk.
+  ///
+  /// In zh, this message translates to:
+  /// **'電腦的直連模式有回應'**
+  String get stepDirectOk;
+
+  /// No description provided for @stepDirectOff.
+  ///
+  /// In zh, this message translates to:
+  /// **'電腦的直連模式沒開'**
+  String get stepDirectOff;
+
+  /// No description provided for @hintStepDirectOff.
+  ///
+  /// In zh, this message translates to:
+  /// **'在電腦的 TailRemote 切到「LAN / VPN 直連」。'**
+  String get hintStepDirectOff;
+
+  /// No description provided for @stepDirectHttpStatus.
+  ///
+  /// In zh, this message translates to:
+  /// **'電腦的回應不正常'**
+  String get stepDirectHttpStatus;
+
+  /// No description provided for @stepDirectUnreachable.
+  ///
+  /// In zh, this message translates to:
+  /// **'直連找不到這台電腦'**
+  String get stepDirectUnreachable;
+
+  /// No description provided for @hintStepDirectUnreachable.
+  ///
+  /// In zh, this message translates to:
+  /// **'電腦的直連模式沒開、防火牆擋住，或位址不對。'**
+  String get hintStepDirectUnreachable;
+
+  /// No description provided for @stepNameFound.
+  ///
+  /// In zh, this message translates to:
+  /// **'這台裝置找得到電腦名稱'**
+  String get stepNameFound;
+
+  /// No description provided for @stepNameNotFound.
+  ///
+  /// In zh, this message translates to:
+  /// **'這台裝置找不到電腦名稱'**
+  String get stepNameNotFound;
+
+  /// No description provided for @hintStepNameNotFound.
+  ///
+  /// In zh, this message translates to:
+  /// **'這台裝置的網路設定沒有走 Tailscale，常見原因是開了「私人 DNS」或其他 VPN。'**
+  String get hintStepNameNotFound;
+
+  /// No description provided for @detailStepNameNotFound.
+  ///
+  /// In zh, this message translates to:
+  /// **'系統 DNS 查不到這個名稱（WebView 用的就是系統 DNS）。'**
+  String get detailStepNameNotFound;
+
+  /// No description provided for @stepMagicFound.
+  ///
+  /// In zh, this message translates to:
+  /// **'Tailscale 找得到這台電腦'**
+  String get stepMagicFound;
+
+  /// No description provided for @stepMagicNotFound.
+  ///
+  /// In zh, this message translates to:
+  /// **'Tailscale 也找不到這台電腦'**
+  String get stepMagicNotFound;
+
+  /// No description provided for @hintStepMagicNotFound.
+  ///
+  /// In zh, this message translates to:
+  /// **'Tailscale 沒開、名稱打錯，或 tailnet 沒啟用名稱服務。'**
+  String get hintStepMagicNotFound;
+
+  /// No description provided for @detailStepMagicNotFound.
+  ///
+  /// In zh, this message translates to:
+  /// **'直接問 MagicDNS（100.100.100.100）沒有回答這個名稱。'**
+  String get detailStepMagicNotFound;
+
+  /// No description provided for @stepCertOk.
+  ///
+  /// In zh, this message translates to:
+  /// **'安全連線的憑證有效'**
+  String get stepCertOk;
+
+  /// No description provided for @detailStepCertOk.
+  ///
+  /// In zh, this message translates to:
+  /// **'TLS 憑證到期日：{date}'**
+  String detailStepCertOk(String date);
+
+  /// No description provided for @stepCertBad.
+  ///
+  /// In zh, this message translates to:
+  /// **'安全連線的憑證有問題'**
+  String get stepCertBad;
+
+  /// No description provided for @hintStepCertBad.
+  ///
+  /// In zh, this message translates to:
+  /// **'電腦的安全憑證可能還沒簽好，或名稱不對。'**
+  String get hintStepCertBad;
+
+  /// No description provided for @stepPortClosed.
+  ///
+  /// In zh, this message translates to:
+  /// **'電腦沒有回應'**
+  String get stepPortClosed;
+
+  /// No description provided for @hintStepPortClosed.
+  ///
+  /// In zh, this message translates to:
+  /// **'電腦可能睡著了、TailRemote 沒開，或 Tailscale Serve 沒啟用。'**
+  String get hintStepPortClosed;
+
+  /// No description provided for @stepHostFine.
+  ///
+  /// In zh, this message translates to:
+  /// **'電腦本身沒問題'**
+  String get stepHostFine;
+
+  /// No description provided for @hintStepHostFine.
+  ///
+  /// In zh, this message translates to:
+  /// **'用 Tailscale 查到的位址連得上，憑證也正確，只差這台裝置找不到名稱。'**
+  String get hintStepHostFine;
+
+  /// No description provided for @stepFallbackReady.
+  ///
+  /// In zh, this message translates to:
+  /// **'App 可以改走備用路線連線'**
+  String get stepFallbackReady;
+
+  /// No description provided for @hintStepFallbackReady.
+  ///
+  /// In zh, this message translates to:
+  /// **'按「連線」時 App 會自己找到電腦，不必改手機設定。'**
+  String get hintStepFallbackReady;
+
+  /// No description provided for @detailStepFallbackReady.
+  ///
+  /// In zh, this message translates to:
+  /// **'App 會直接問 MagicDNS，再用查到的 IP 連線，TLS 憑證照樣驗證。'**
+  String get detailStepFallbackReady;
+
+  /// No description provided for @stepWebOk.
+  ///
+  /// In zh, this message translates to:
+  /// **'TailRemote 有回應'**
+  String get stepWebOk;
+
+  /// No description provided for @stepWebForbidden.
+  ///
+  /// In zh, this message translates to:
+  /// **'電腦拒絕這次連線'**
+  String get stepWebForbidden;
+
+  /// No description provided for @hintStepWebForbidden.
+  ///
+  /// In zh, this message translates to:
+  /// **'連線可能走了別的 VPN，或 Tailscale 的存取規則沒有放行。'**
+  String get hintStepWebForbidden;
+
+  /// No description provided for @detailStepWebForbidden.
+  ///
+  /// In zh, this message translates to:
+  /// **'ACL 要放行這台裝置連到電腦的 tcp:7443。'**
+  String get detailStepWebForbidden;
+
+  /// No description provided for @stepWebHttpStatus.
+  ///
+  /// In zh, this message translates to:
+  /// **'TailRemote 的回應不正常'**
+  String get stepWebHttpStatus;
+
+  /// No description provided for @stepNoScreenRecording.
+  ///
+  /// In zh, this message translates to:
+  /// **'電腦沒有開「螢幕錄製」權限'**
+  String get stepNoScreenRecording;
+
+  /// No description provided for @hintStepNoScreenRecording.
+  ///
+  /// In zh, this message translates to:
+  /// **'連上也只會看到黑畫面，要在電腦的系統設定允許 TailRemote。'**
+  String get hintStepNoScreenRecording;
+
+  /// No description provided for @stepNoAccessibility.
+  ///
+  /// In zh, this message translates to:
+  /// **'電腦沒有開「輔助使用」權限'**
+  String get stepNoAccessibility;
+
+  /// No description provided for @hintStepNoAccessibility.
+  ///
+  /// In zh, this message translates to:
+  /// **'看得到畫面但不能操作，要在電腦的系統設定允許 TailRemote。'**
+  String get hintStepNoAccessibility;
+
+  /// No description provided for @stepRequestFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'讀不到 TailRemote 的狀態'**
+  String get stepRequestFailed;
+
+  /// No description provided for @hintStepRequestFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'TailRemote 有回應，但讀不到它的狀態，稍後再診斷一次。'**
+  String get hintStepRequestFailed;
+
+  /// No description provided for @whyReady.
+  ///
+  /// In zh, this message translates to:
+  /// **'可以連線。'**
+  String get whyReady;
+
+  /// No description provided for @whyReadyDirect.
+  ///
+  /// In zh, this message translates to:
+  /// **'可以連線（直連模式）。'**
+  String get whyReadyDirect;
+
+  /// No description provided for @whyFallback.
+  ///
+  /// In zh, this message translates to:
+  /// **'可以連線（備用路線）。這台裝置找不到電腦名稱，App 會自己改用 Tailscale 找到它。'**
+  String get whyFallback;
+
+  /// No description provided for @detailWhyFallback.
+  ///
+  /// In zh, this message translates to:
+  /// **'手機瀏覽器還是會打不開。要根治，請關掉 Android 的「私人 DNS」或其他 VPN，讓 MagicDNS 生效。'**
+  String get detailWhyFallback;
+
+  /// No description provided for @whyDnsBypassed.
+  ///
+  /// In zh, this message translates to:
+  /// **'電腦沒問題，是這台裝置找不到電腦名稱。'**
+  String get whyDnsBypassed;
+
+  /// No description provided for @detailWhyDnsBypassed.
+  ///
+  /// In zh, this message translates to:
+  /// **'這台裝置的 DNS 把 MagicDNS 繞過了。請關掉其他 VPN 或 DNS 軟體後再診斷，或改用直連模式。'**
+  String get detailWhyDnsBypassed;
+
+  /// No description provided for @whyNotFound.
+  ///
+  /// In zh, this message translates to:
+  /// **'找不到這台電腦。'**
+  String get whyNotFound;
+
+  /// No description provided for @detailWhyNotFound.
+  ///
+  /// In zh, this message translates to:
+  /// **'確認名稱沒打錯、兩台在同一個 tailnet，以及 Tailscale 的「Use Tailscale DNS」有開。'**
+  String get detailWhyNotFound;
+
+  /// No description provided for @whyTailscaleOff.
+  ///
+  /// In zh, this message translates to:
+  /// **'先打開這台裝置的 Tailscale。'**
+  String get whyTailscaleOff;
+
+  /// No description provided for @whyCertBad.
+  ///
+  /// In zh, this message translates to:
+  /// **'電腦的安全憑證有問題。'**
+  String get whyCertBad;
+
+  /// No description provided for @whyNoResponse.
+  ///
+  /// In zh, this message translates to:
+  /// **'電腦沒有回應，請確認電腦醒著、TailRemote 開著。'**
+  String get whyNoResponse;
+
+  /// No description provided for @whySomeFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'有些項目沒過，照下面的步驟處理。'**
+  String get whySomeFailed;
+
+  /// No description provided for @whyDirectFail.
+  ///
+  /// In zh, this message translates to:
+  /// **'直連找不到這台電腦，請確認電腦開了直連模式。'**
+  String get whyDirectFail;
+}
+
+class _L10nDelegate extends LocalizationsDelegate<L10n> {
+  const _L10nDelegate();
+
+  @override
+  Future<L10n> load(Locale locale) {
+    return SynchronousFuture<L10n>(lookupL10n(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) =>
+      <String>['zh'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_L10nDelegate old) => false;
+}
+
+L10n lookupL10n(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'zh':
+      return L10nZh();
+  }
+
+  throw FlutterError(
+    'L10n.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}

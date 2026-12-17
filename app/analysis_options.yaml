@@ -14,6 +14,7 @@ analyzer:
     - build/**
     - android/**
     - macos/**
+    - lib/l10n/app_localizations*.dart  # flutter gen-l10n 產生的檔案
 
 linter:
   # The lint rules applied to this project can be customized in the

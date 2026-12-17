@@ -78,6 +78,8 @@ npm run check-secrets                            # commit／push 前檢查有沒
 
 [GNU AGPL-3.0](LICENSE)（AGPL-3.0-only）。散布修改版時要用相同授權並提供原始碼。第三方元件見 [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)。
 
+App 圖示使用的 moksa 標誌（`app/assets/icon/` 與各平台圖示檔）是商標，不在 AGPL 授權範圍內；散布修改版請換成你自己的圖示。
+
 ---
 
 ## English
