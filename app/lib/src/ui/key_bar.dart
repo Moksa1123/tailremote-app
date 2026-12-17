@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 鍵盤列（介面規劃書 §3.7、第三階段補充 §2、§5）。
-// - 修飾鍵三種狀態：關／用一次／鎖住；點一下＝用一次（再點取消），長按＝鎖住，鎖住時點一下＝解除。
+// - 修飾鍵三種狀態：關／用一次／鎖住；點一下＝用一次，300ms 內再點＝鎖住，鎖住時點一下＝解除；長按 Ctrl／⌘＝快捷鍵。
+// - 這個檔是平板的鍵盤列；手機用 key_pill.dart 的 pill（§7）。
 // - 修飾鍵只套用在鍵盤列上的按鍵；打字框送純文字（§5-1）。
 // - 依遠端作業系統隱藏送不到的鍵；Ctrl+Alt+Del 只給 Windows，要長按到圓圈填滿（危險鍵）。
 // - 每鍵最小 48×48、間距 8；放不下就橫向捲動，兩端淡出提示還有鍵。只有這裡把字級上限鎖在 1.3。
+import 'dart:async';
+
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -28,6 +31,11 @@ class Modifiers extends ChangeNotifier {
 
   void tap(Mod m) {
     _s[m] = _s[m] == ModState.off ? ModState.once : ModState.off;
+    notifyListeners();
+  }
+
+  void set(Mod m, ModState v) {
+    _s[m] = v;
     notifyListeners();
   }
 
@@ -73,7 +81,7 @@ String modSpoken(Mod m, HostOs? os) => switch (m) {
 };
 
 class KeyBar extends StatefulWidget {
-  const KeyBar({super.key, required this.os, required this.modifiers, required this.onCombo, required this.onText});
+  const KeyBar({super.key, required this.os, required this.modifiers, required this.onCombo, required this.onText, this.onShortcuts});
 
   final HostOs? os;
   final Modifiers modifiers;
@@ -81,6 +89,9 @@ class KeyBar extends StatefulWidget {
 
   /// 純文字；[enter] 為真時送完再按 Enter。回傳是否送出成功（成功才清空）。
   final Future<bool> Function(String text, {required bool enter}) onText;
+
+  /// 長按 Ctrl／⌘ 開快捷鍵面板。
+  final VoidCallback? onShortcuts;
 
   @override
   State<KeyBar> createState() => _KeyBarState();
@@ -117,7 +128,14 @@ class _KeyBarState extends State<KeyBar> {
         keyAvailable(KeyCombo(code), os) ? _Key(label: label, spoken: spoken, icon: icon, onPressed: () => _key(code)) : const SizedBox.shrink();
 
     final row1 = <Widget>[
-      for (final m in Mod.values) _ModKey(mod: m, os: os, modifiers: widget.modifiers),
+      for (final m in Mod.values)
+        ModKey(
+          mod: m,
+          os: os,
+          modifiers: widget.modifiers,
+          onLongPress: m == Mod.ctrl || m == Mod.meta ? widget.onShortcuts : null,
+          longPressHint: m == Mod.ctrl || m == Mod.meta ? l.viewerShortcuts : null,
+        ),
       k('Esc', 'Escape'),
       k('Tab', 'Tab'),
       k('↑', 'ArrowUp', spoken: l.keyArrowUp),
@@ -165,12 +183,12 @@ class _KeyBarState extends State<KeyBar> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _ScrollRow(children: row1),
+                  FadingScroll(children: row1),
                   if (_fn) ...[
                     const SizedBox(height: Space.s),
-                    _ScrollRow(children: [for (var i = 1; i <= 12; i++) k('F$i', 'F$i')]),
+                    FadingScroll(children: [for (var i = 1; i <= 12; i++) k('F$i', 'F$i')]),
                   ],
-                  if (_more) ...[const SizedBox(height: Space.s), _ScrollRow(children: moreRow)],
+                  if (_more) ...[const SizedBox(height: Space.s), FadingScroll(children: moreRow)],
                   ListenableBuilder(
                     listenable: widget.modifiers,
                     builder: (context, _) => widget.modifiers.anyActive
@@ -262,86 +280,140 @@ class _Toggle extends StatelessWidget {
   }
 }
 
-class _ModKey extends StatelessWidget {
-  const _ModKey({required this.mod, required this.os, required this.modifiers});
+/// 修飾鍵（手機 pill 與平板鍵盤列共用）。
+/// - 點一下＝用一次（立刻生效，不等第二下）；300ms 內再點一下＝鎖住；鎖住時點一下＝解除。
+///   不用 onDoubleTap：那會讓每次單擊延遲 300ms，報讀時「點兩下」又等於啟動（規劃書 §3.7 v0.3）。
+/// - 長按：交給 [onLongPress]（Ctrl／⌘ 開快捷鍵面板）；沒給就是鎖住。
+/// - 報讀：value 念狀態，自訂動作「鎖住／解除鎖住」跟手勢無關。
+class ModKey extends StatefulWidget {
+  const ModKey({super.key, required this.mod, required this.os, required this.modifiers, this.onLongPress, this.longPressHint, this.compact = false});
   final Mod mod;
   final HostOs? os;
   final Modifiers modifiers;
+  final VoidCallback? onLongPress;
+  final String? longPressHint;
+
+  /// pill 用：固定 48×48，字放不下就縮小，不溢位。
+  final bool compact;
+
+  static const secondTap = Duration(milliseconds: 300);
+
+  @override
+  State<ModKey> createState() => _ModKeyState();
+}
+
+class _ModKeyState extends State<ModKey> {
+  Timer? _window; // 第一下之後 300ms 內再點＝鎖住
+
+  @override
+  void dispose() {
+    _window?.cancel();
+    super.dispose();
+  }
+
+  void _tap() {
+    final m = widget.modifiers;
+    final s = m.of(widget.mod);
+    if (s == ModState.locked) {
+      m.set(widget.mod, ModState.off);
+      _window?.cancel();
+      return;
+    }
+    if (s == ModState.once && (_window?.isActive ?? false)) {
+      _window!.cancel();
+      HapticFeedback.mediumImpact();
+      m.set(widget.mod, ModState.locked);
+      return;
+    }
+    m.tap(widget.mod);
+    _window?.cancel();
+    if (m.of(widget.mod) == ModState.once) _window = Timer(ModKey.secondTap, () {});
+  }
+
+  void _lock() {
+    HapticFeedback.mediumImpact();
+    widget.modifiers.toggleLock(widget.mod);
+  }
 
   @override
   Widget build(BuildContext context) {
     final l = L10n.of(context);
     final c = Theme.of(context).colorScheme;
     return ListenableBuilder(
-      listenable: modifiers,
+      listenable: widget.modifiers,
       builder: (context, _) {
-        final s = modifiers.of(mod);
-        final label = ExcludeSemantics(child: Text(modName(mod, os))); // 報讀念完整名稱
+        final s = widget.modifiers.of(widget.mod);
+        Widget text = ExcludeSemantics(child: Text(modName(widget.mod, widget.os))); // 報讀念完整名稱
+        if (widget.compact) text = FittedBox(fit: BoxFit.scaleDown, child: text);
         const size = Size(Sizes.touchTarget, Sizes.touchTarget);
-        const pad = EdgeInsets.symmetric(horizontal: Space.m);
+        final pad = EdgeInsets.symmetric(horizontal: widget.compact ? Space.xs : Space.m);
+        // pill 裡每顆固定 48×48，字放不下就縮小（不撐寬、不溢位）。
+        final fixed = widget.compact ? size : null;
+        final longPress = widget.onLongPress ?? _lock;
+        // 狀態標記：用一次＝小圓點；鎖住＝鎖頭＋底線（不只靠顏色）。
+        Widget marked(Widget mark) => widget.compact
+            ? Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(child: text),
+                  mark,
+                ],
+              )
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  text,
+                  const SizedBox(width: Space.xs),
+                  mark,
+                ],
+              );
         final Widget button = switch (s) {
           ModState.off => OutlinedButton(
-            style: OutlinedButton.styleFrom(minimumSize: size, padding: pad),
-            onPressed: () => modifiers.tap(mod),
-            onLongPress: () => _lock(),
-            child: label,
+            style: OutlinedButton.styleFrom(minimumSize: size, fixedSize: fixed, padding: pad),
+            onPressed: _tap,
+            onLongPress: longPress,
+            child: text,
           ),
           ModState.once => FilledButton(
-            style: FilledButton.styleFrom(minimumSize: size, padding: pad),
-            onPressed: () => modifiers.tap(mod),
-            onLongPress: () => _lock(),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                label,
-                const SizedBox(width: Space.xs),
-                Container(
-                  width: 6,
-                  height: 6,
-                  decoration: BoxDecoration(color: c.onPrimary, shape: BoxShape.circle),
-                ),
-              ],
+            style: FilledButton.styleFrom(minimumSize: size, fixedSize: fixed, padding: pad),
+            onPressed: _tap,
+            onLongPress: longPress,
+            child: marked(
+              Container(
+                width: 6,
+                height: 6,
+                decoration: BoxDecoration(color: c.onPrimary, shape: BoxShape.circle),
+              ),
             ),
           ),
           ModState.locked => FilledButton(
             style: FilledButton.styleFrom(
               minimumSize: size,
+              fixedSize: fixed,
               padding: pad,
               side: BorderSide(color: c.onSurface, width: 3),
             ),
-            onPressed: () => modifiers.toggleLock(mod),
-            onLongPress: () => _lock(),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                label,
-                const SizedBox(width: Space.xs),
-                const Icon(Icons.lock_rounded, size: 16),
-              ],
-            ),
+            onPressed: _tap,
+            onLongPress: longPress,
+            child: marked(Icon(Icons.lock_rounded, size: widget.compact ? 12 : 16)),
           ),
         };
         final locked = s == ModState.locked;
         return MergeSemantics(
           child: Semantics(
-            label: modSpoken(mod, os),
+            label: modSpoken(widget.mod, widget.os),
             value: switch (s) {
               ModState.off => l.keyModOff,
               ModState.once => l.keyModOnce,
               ModState.locked => l.keyModLocked,
             },
-            onLongPressHint: locked ? l.keyModUnlock : l.keyModLock,
+            onLongPressHint: widget.longPressHint ?? (locked ? l.keyModUnlock : l.keyModLock),
             customSemanticsActions: {CustomSemanticsAction(label: locked ? l.keyModUnlock : l.keyModLock): _lock},
             child: button,
           ),
         );
       },
     );
-  }
-
-  void _lock() {
-    HapticFeedback.mediumImpact();
-    modifiers.toggleLock(mod);
   }
 }
 
@@ -457,16 +529,21 @@ class _HoldKeyState extends State<HoldKey> with SingleTickerProviderStateMixin {
   }
 }
 
-/// 橫向捲動的一列：左右還有內容時兩端淡出。
-class _ScrollRow extends StatefulWidget {
-  const _ScrollRow({required this.children});
+/// 可捲動的一列（橫或直）：前後還有內容時兩端淡出，提示還有鍵。
+class FadingScroll extends StatefulWidget {
+  const FadingScroll({super.key, required this.children, this.axis = Axis.horizontal, this.padding = Space.s, this.gap});
   final List<Widget> children;
+  final Axis axis;
+  final double padding;
+
+  /// 鍵之間的間距；null＝橫 8、直 4。
+  final double? gap;
 
   @override
-  State<_ScrollRow> createState() => _ScrollRowState();
+  State<FadingScroll> createState() => _FadingScrollState();
 }
 
-class _ScrollRowState extends State<_ScrollRow> {
+class _FadingScrollState extends State<FadingScroll> {
   final _sc = ScrollController();
   bool _start = false, _end = false;
 
@@ -497,11 +574,14 @@ class _ScrollRowState extends State<_ScrollRow> {
 
   @override
   Widget build(BuildContext context) {
+    final horizontal = widget.axis == Axis.horizontal;
     final children = [
       for (final w in widget.children)
         if (w is! SizedBox) w,
     ];
-    final row = NotificationListener<ScrollMetricsNotification>(
+    final g = widget.gap ?? (horizontal ? Space.s : Space.xs);
+    final gap = horizontal ? SizedBox(width: g) : SizedBox(height: g);
+    final list = NotificationListener<ScrollMetricsNotification>(
       onNotification: (_) {
         WidgetsBinding.instance.addPostFrameCallback((_) => _update());
         return false;
@@ -509,27 +589,30 @@ class _ScrollRowState extends State<_ScrollRow> {
       child: SingleChildScrollView(
         controller: _sc,
         primary: false,
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: Space.s),
-        child: Row(
+        scrollDirection: widget.axis,
+        padding: horizontal ? EdgeInsets.symmetric(horizontal: widget.padding) : EdgeInsets.symmetric(vertical: widget.padding),
+        child: Flex(
+          direction: widget.axis,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            for (final (i, w) in children.indexed)
-              Padding(
-                padding: EdgeInsetsDirectional.only(end: i == children.length - 1 ? 0 : Space.s),
-                child: w,
-              ),
+            for (final (i, w) in children.indexed) ...[if (i > 0) gap, w],
           ],
         ),
       ),
     );
-    if (!_start && !_end) return row;
+    if (!_start && !_end) return list;
     return ShaderMask(
-      shaderCallback: (r) => LinearGradient(
-        colors: [_start ? Colors.transparent : Colors.black, Colors.black, Colors.black, _end ? Colors.transparent : Colors.black],
-        stops: [0, 24 / r.width, 1 - 24 / r.width, 1],
-      ).createShader(r),
+      shaderCallback: (r) {
+        final len = horizontal ? r.width : r.height;
+        return LinearGradient(
+          begin: horizontal ? Alignment.centerLeft : Alignment.topCenter,
+          end: horizontal ? Alignment.centerRight : Alignment.bottomCenter,
+          colors: [_start ? Colors.transparent : Colors.black, Colors.black, Colors.black, _end ? Colors.transparent : Colors.black],
+          stops: [0, 24 / len, 1 - 24 / len, 1],
+        ).createShader(r);
+      },
       blendMode: BlendMode.dstIn,
-      child: row,
+      child: list,
     );
   }
 }

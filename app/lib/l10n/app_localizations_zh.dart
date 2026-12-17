@@ -695,4 +695,45 @@ class L10nZh extends L10n {
 
   @override
   String get keyBarLabel => '鍵盤列';
+
+  @override
+  String get keyDpad => '方向鍵';
+
+  @override
+  String get keyDpadClose => '關閉方向鍵';
+
+  @override
+  String get keyDpadPosition => '方向鍵位置';
+
+  @override
+  String get keyDpadMove => '拖曳移動方向鍵';
+
+  @override
+  String keyCorner(String corner) {
+    String _temp0 = intl.Intl.selectLogic(corner, {
+      'topLeft': '左上',
+      'topRight': '右上',
+      'bottomLeft': '左下',
+      'other': '右下',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get keyShowKeyboard => '打字';
+
+  @override
+  String get keyHideKeyboard => '收起鍵盤';
+
+  @override
+  String get keyFunctionKeys => '功能鍵';
+
+  @override
+  String get keyNavKeys => '編輯與移動';
+
+  @override
+  String get keySystemKeys => '系統';
+
+  @override
+  String get keyMoreShortcuts => '更多快捷鍵…';
 }

@@ -32,6 +32,11 @@ enum Breakpoint {
   double get listPaneWidth => index >= large.index ? 412 : 360;
 }
 
+/// 手機（短邊 <600，跟 Orca 手機 App 同一條規則）。連線畫面用它決定「底部 pill」還是「平板鍵盤列」；
+/// 全 App 只用這一個判斷，不要在別處另外算（毒舌 §7.5-5）。
+bool isPhoneSize(Size s) => s.shortestSide < 600;
+bool isPhone(BuildContext context) => isPhoneSize(MediaQuery.sizeOf(context));
+
 /// 高度 <480（手機橫放）時，面板改從側邊出。
 bool isShortWindow(BuildContext context) => MediaQuery.sizeOf(context).height < 480;
 
