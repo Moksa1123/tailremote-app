@@ -76,7 +76,6 @@ class _ViewerPageState extends State<ViewerPage> {
       ..addJavaScriptChannel('RemoGatePlatform', onMessageReceived: (m) {
         if (mounted && widget.hostPlatform == null && m.message.isNotEmpty) setState(() => _os = hostOsFrom(m.message));
       })
-      ..setBackgroundColor(const Color(0xff000000))
       ..setNavigationDelegate(NavigationDelegate(
         onProgress: (p) => setState(() => _progress = p),
         onPageStarted: (_) => setState(() => _error = null),
@@ -102,6 +101,8 @@ class _ViewerPageState extends State<ViewerPage> {
         },
       ));
 
+    // macOS 的 WKWebView 沒有實作 setOpaque／背景色，只在行動平台設定。
+    if (_isMobile) controller.setBackgroundColor(const Color(0xff000000));
     final platform = controller.platform;
     if (platform is AndroidWebViewController) {
       platform.setMediaPlaybackRequiresUserGesture(false);
