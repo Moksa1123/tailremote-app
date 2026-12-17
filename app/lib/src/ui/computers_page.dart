@@ -7,7 +7,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../../l10n/app_localizations.dart';
 import '../computers_model.dart';
 import '../hosts.dart';
-import '../viewer_page.dart';
+import 'viewer_page.dart';
 import 'add_computer.dart';
 import 'app_theme.dart';
 import 'computer_detail.dart';

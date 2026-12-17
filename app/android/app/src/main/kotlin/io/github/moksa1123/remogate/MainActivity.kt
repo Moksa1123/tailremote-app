@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 package io.github.moksa1123.remogate
 
+import android.content.res.Configuration
+import android.graphics.Rect
+import android.os.Build
 import androidx.webkit.ProxyConfig
 import androidx.webkit.ProxyController
 import androidx.webkit.WebViewFeature
@@ -31,6 +34,23 @@ class MainActivity : FlutterActivity() {
                     ProxyController.getInstance().setProxyOverride(config, executor) { result.success(true) }
                 }
                 "clear" -> ProxyController.getInstance().clearProxyOverride(executor) { result.success(true) }
+                else -> result.notImplemented()
+            }
+        }
+        // 連線畫面：有沒有接實體鍵盤（決定鍵盤列預設開關）、把手的返回手勢排除區（Android 10+）。
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "remogate/device").setMethodCallHandler { call, result ->
+            when (call.method) {
+                "hasKeyboard" -> result.success(resources.configuration.keyboard == Configuration.KEYBOARD_QWERTY)
+                "exclude" -> {
+                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return@setMethodCallHandler result.success(false)
+                    val d = resources.displayMetrics.density
+                    val rects = (call.arguments as? List<*>).orEmpty().mapNotNull { r ->
+                        val v = (r as? List<*>)?.map { (it as Number).toDouble() } ?: return@mapNotNull null
+                        Rect((v[0] * d).toInt(), (v[1] * d).toInt(), (v[2] * d).toInt(), (v[3] * d).toInt())
+                    }
+                    window.decorView.systemGestureExclusionRects = rects
+                    result.success(true)
+                }
                 else -> result.notImplemented()
             }
         }

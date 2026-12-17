@@ -528,4 +528,160 @@ class L10nZh extends L10n {
 
   @override
   String get whyDirectFail => '直連找不到這台電腦，請確認電腦開了直連模式。';
+
+  @override
+  String get viewerEnd => '結束連線';
+
+  @override
+  String get viewerKeyboard => '鍵盤';
+
+  @override
+  String get viewerShortcuts => '快捷鍵';
+
+  @override
+  String get viewerReload => '重新整理';
+
+  @override
+  String get viewerMore => '更多';
+
+  @override
+  String get viewerShowToolbar => '顯示工具列';
+
+  @override
+  String get viewerHideToolbar => '收起工具列';
+
+  @override
+  String get viewerHandlePosition => '把手位置';
+
+  @override
+  String viewerHandleSide(String side, String place) {
+    String _temp0 = intl.Intl.selectLogic(side, {'left': '左側', 'other': '右側'});
+    String _temp1 = intl.Intl.selectLogic(place, {
+      'top': '上',
+      'bottom': '下',
+      'other': '中',
+    });
+    return '$_temp0・$_temp1';
+  }
+
+  @override
+  String get viewerOrientation => '畫面方向';
+
+  @override
+  String get viewerOrientAuto => '自動';
+
+  @override
+  String get viewerOrientPortrait => '直式';
+
+  @override
+  String get viewerOrientLandscape => '橫式';
+
+  @override
+  String get viewerFullScreen => '全螢幕';
+
+  @override
+  String get viewerCapture => '擷取遠端畫面';
+
+  @override
+  String viewerCaptureSaved(String file) {
+    return '已存到「下載」：$file';
+  }
+
+  @override
+  String get viewerCaptureNone => '還沒有遠端畫面可以截';
+
+  @override
+  String get viewerCaptureFailed => '截圖沒有成功';
+
+  @override
+  String get viewerOpenInBrowser => '改用瀏覽器開';
+
+  @override
+  String get viewerNotReady =>
+      '遠端畫面還沒準備好，等畫面出來再按；一直這樣的話，可能是這版 TailRemote 的介面不相容。';
+
+  @override
+  String viewerOpenFailed(String name) {
+    return '打不開「$name」';
+  }
+
+  @override
+  String get viewerOpenFailedHint => '回到清單看這台電腦的診斷步驟，找出是哪一步沒過。';
+
+  @override
+  String get viewerBackToList => '回清單';
+
+  @override
+  String get viewerFallbackSnack =>
+      '這台裝置找不到電腦名稱，RemoGate 改走備用路線連上（只影響 RemoGate）。';
+
+  @override
+  String get viewerMacroRunning => '巨集執行中…';
+
+  @override
+  String viewerRemoteLabel(String name) {
+    return '$name 的遠端畫面';
+  }
+
+  @override
+  String get keyFn => 'Fn';
+
+  @override
+  String get keyMore => '更多鍵';
+
+  @override
+  String get keyModOff => '未按下';
+
+  @override
+  String get keyModOnce => '下一個鍵套用';
+
+  @override
+  String get keyModLocked => '已鎖住';
+
+  @override
+  String get keyModLock => '鎖住';
+
+  @override
+  String get keyModUnlock => '解除鎖住';
+
+  @override
+  String get keyModHint => '修飾鍵只套用在鍵盤列上的按鍵；打字框送出的是純文字。';
+
+  @override
+  String get keyHoldToSend => '長按到圓圈填滿才會送出';
+
+  @override
+  String keySendNamed(String key) {
+    return '送出 $key';
+  }
+
+  @override
+  String get keyCadSent => '已送出 Ctrl+Alt+Del，遠端畫面會短暫重新整理';
+
+  @override
+  String get keyArrowUp => '上方向鍵';
+
+  @override
+  String get keyArrowDown => '下方向鍵';
+
+  @override
+  String get keyArrowLeft => '左方向鍵';
+
+  @override
+  String get keyArrowRight => '右方向鍵';
+
+  @override
+  String get keyBackspace => '退格鍵';
+
+  @override
+  String get keyTypeHint => '在這裡打字再送出（可用中文輸入法）';
+
+  @override
+  String get keyEnterAfter => '送出後按 Enter';
+
+  @override
+  String get keySendText => '送出文字';
+
+  @override
+  String get keyBarLabel => '鍵盤列';
 }

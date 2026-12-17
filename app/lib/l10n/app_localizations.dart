@@ -1034,6 +1034,282 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'直連找不到這台電腦，請確認電腦開了直連模式。'**
   String get whyDirectFail;
+
+  /// No description provided for @viewerEnd.
+  ///
+  /// In zh, this message translates to:
+  /// **'結束連線'**
+  String get viewerEnd;
+
+  /// No description provided for @viewerKeyboard.
+  ///
+  /// In zh, this message translates to:
+  /// **'鍵盤'**
+  String get viewerKeyboard;
+
+  /// No description provided for @viewerShortcuts.
+  ///
+  /// In zh, this message translates to:
+  /// **'快捷鍵'**
+  String get viewerShortcuts;
+
+  /// No description provided for @viewerReload.
+  ///
+  /// In zh, this message translates to:
+  /// **'重新整理'**
+  String get viewerReload;
+
+  /// No description provided for @viewerMore.
+  ///
+  /// In zh, this message translates to:
+  /// **'更多'**
+  String get viewerMore;
+
+  /// No description provided for @viewerShowToolbar.
+  ///
+  /// In zh, this message translates to:
+  /// **'顯示工具列'**
+  String get viewerShowToolbar;
+
+  /// No description provided for @viewerHideToolbar.
+  ///
+  /// In zh, this message translates to:
+  /// **'收起工具列'**
+  String get viewerHideToolbar;
+
+  /// No description provided for @viewerHandlePosition.
+  ///
+  /// In zh, this message translates to:
+  /// **'把手位置'**
+  String get viewerHandlePosition;
+
+  /// No description provided for @viewerHandleSide.
+  ///
+  /// In zh, this message translates to:
+  /// **'{side, select, left{左側} other{右側}}・{place, select, top{上} bottom{下} other{中}}'**
+  String viewerHandleSide(String side, String place);
+
+  /// No description provided for @viewerOrientation.
+  ///
+  /// In zh, this message translates to:
+  /// **'畫面方向'**
+  String get viewerOrientation;
+
+  /// No description provided for @viewerOrientAuto.
+  ///
+  /// In zh, this message translates to:
+  /// **'自動'**
+  String get viewerOrientAuto;
+
+  /// No description provided for @viewerOrientPortrait.
+  ///
+  /// In zh, this message translates to:
+  /// **'直式'**
+  String get viewerOrientPortrait;
+
+  /// No description provided for @viewerOrientLandscape.
+  ///
+  /// In zh, this message translates to:
+  /// **'橫式'**
+  String get viewerOrientLandscape;
+
+  /// No description provided for @viewerFullScreen.
+  ///
+  /// In zh, this message translates to:
+  /// **'全螢幕'**
+  String get viewerFullScreen;
+
+  /// No description provided for @viewerCapture.
+  ///
+  /// In zh, this message translates to:
+  /// **'擷取遠端畫面'**
+  String get viewerCapture;
+
+  /// No description provided for @viewerCaptureSaved.
+  ///
+  /// In zh, this message translates to:
+  /// **'已存到「下載」：{file}'**
+  String viewerCaptureSaved(String file);
+
+  /// No description provided for @viewerCaptureNone.
+  ///
+  /// In zh, this message translates to:
+  /// **'還沒有遠端畫面可以截'**
+  String get viewerCaptureNone;
+
+  /// No description provided for @viewerCaptureFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'截圖沒有成功'**
+  String get viewerCaptureFailed;
+
+  /// No description provided for @viewerOpenInBrowser.
+  ///
+  /// In zh, this message translates to:
+  /// **'改用瀏覽器開'**
+  String get viewerOpenInBrowser;
+
+  /// No description provided for @viewerNotReady.
+  ///
+  /// In zh, this message translates to:
+  /// **'遠端畫面還沒準備好，等畫面出來再按；一直這樣的話，可能是這版 TailRemote 的介面不相容。'**
+  String get viewerNotReady;
+
+  /// No description provided for @viewerOpenFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'打不開「{name}」'**
+  String viewerOpenFailed(String name);
+
+  /// No description provided for @viewerOpenFailedHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'回到清單看這台電腦的診斷步驟，找出是哪一步沒過。'**
+  String get viewerOpenFailedHint;
+
+  /// No description provided for @viewerBackToList.
+  ///
+  /// In zh, this message translates to:
+  /// **'回清單'**
+  String get viewerBackToList;
+
+  /// No description provided for @viewerFallbackSnack.
+  ///
+  /// In zh, this message translates to:
+  /// **'這台裝置找不到電腦名稱，RemoGate 改走備用路線連上（只影響 RemoGate）。'**
+  String get viewerFallbackSnack;
+
+  /// No description provided for @viewerMacroRunning.
+  ///
+  /// In zh, this message translates to:
+  /// **'巨集執行中…'**
+  String get viewerMacroRunning;
+
+  /// No description provided for @viewerRemoteLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'{name} 的遠端畫面'**
+  String viewerRemoteLabel(String name);
+
+  /// No description provided for @keyFn.
+  ///
+  /// In zh, this message translates to:
+  /// **'Fn'**
+  String get keyFn;
+
+  /// No description provided for @keyMore.
+  ///
+  /// In zh, this message translates to:
+  /// **'更多鍵'**
+  String get keyMore;
+
+  /// No description provided for @keyModOff.
+  ///
+  /// In zh, this message translates to:
+  /// **'未按下'**
+  String get keyModOff;
+
+  /// No description provided for @keyModOnce.
+  ///
+  /// In zh, this message translates to:
+  /// **'下一個鍵套用'**
+  String get keyModOnce;
+
+  /// No description provided for @keyModLocked.
+  ///
+  /// In zh, this message translates to:
+  /// **'已鎖住'**
+  String get keyModLocked;
+
+  /// No description provided for @keyModLock.
+  ///
+  /// In zh, this message translates to:
+  /// **'鎖住'**
+  String get keyModLock;
+
+  /// No description provided for @keyModUnlock.
+  ///
+  /// In zh, this message translates to:
+  /// **'解除鎖住'**
+  String get keyModUnlock;
+
+  /// No description provided for @keyModHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'修飾鍵只套用在鍵盤列上的按鍵；打字框送出的是純文字。'**
+  String get keyModHint;
+
+  /// No description provided for @keyHoldToSend.
+  ///
+  /// In zh, this message translates to:
+  /// **'長按到圓圈填滿才會送出'**
+  String get keyHoldToSend;
+
+  /// No description provided for @keySendNamed.
+  ///
+  /// In zh, this message translates to:
+  /// **'送出 {key}'**
+  String keySendNamed(String key);
+
+  /// No description provided for @keyCadSent.
+  ///
+  /// In zh, this message translates to:
+  /// **'已送出 Ctrl+Alt+Del，遠端畫面會短暫重新整理'**
+  String get keyCadSent;
+
+  /// No description provided for @keyArrowUp.
+  ///
+  /// In zh, this message translates to:
+  /// **'上方向鍵'**
+  String get keyArrowUp;
+
+  /// No description provided for @keyArrowDown.
+  ///
+  /// In zh, this message translates to:
+  /// **'下方向鍵'**
+  String get keyArrowDown;
+
+  /// No description provided for @keyArrowLeft.
+  ///
+  /// In zh, this message translates to:
+  /// **'左方向鍵'**
+  String get keyArrowLeft;
+
+  /// No description provided for @keyArrowRight.
+  ///
+  /// In zh, this message translates to:
+  /// **'右方向鍵'**
+  String get keyArrowRight;
+
+  /// No description provided for @keyBackspace.
+  ///
+  /// In zh, this message translates to:
+  /// **'退格鍵'**
+  String get keyBackspace;
+
+  /// No description provided for @keyTypeHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'在這裡打字再送出（可用中文輸入法）'**
+  String get keyTypeHint;
+
+  /// No description provided for @keyEnterAfter.
+  ///
+  /// In zh, this message translates to:
+  /// **'送出後按 Enter'**
+  String get keyEnterAfter;
+
+  /// No description provided for @keySendText.
+  ///
+  /// In zh, this message translates to:
+  /// **'送出文字'**
+  String get keySendText;
+
+  /// No description provided for @keyBarLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'鍵盤列'**
+  String get keyBarLabel;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

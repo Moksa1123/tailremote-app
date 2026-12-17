@@ -7,6 +7,7 @@ import 'package:remogate/src/dns_rescue.dart';
 import 'package:remogate/src/hosts.dart';
 import 'package:remogate/src/magicdns.dart';
 import 'package:remogate/src/remote_input.dart';
+import 'package:remogate/src/remote_keys.dart';
 
 const fqdn = 'my-pc.example-tailnet.ts.net';
 
@@ -88,7 +89,7 @@ void main() {
     });
 
     test('JS 呼叫會跳脫字串', () {
-      expect(const KeyCombo('KeyC', [Mod.ctrl]).toJsCall(), contains('combo("KeyC",["ctrl"])'));
+      expect(keysJsCall(strokesFor(const KeyCombo('KeyC', [Mod.ctrl]))), contains('keys([[1,"ControlLeft",true,false,false,false]'));
       expect(textJsCall('中文"\n'), contains(r'text("中文\"\n")'));
       expect(bridgeJs, contains('softKeyboard'));
     });
