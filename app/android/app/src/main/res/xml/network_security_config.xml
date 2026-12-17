@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  直連模式（TailRemote LAN / VPN，http://<IP>:7444）需要明文 HTTP。
+  Android 只能依網域名稱開放明文，不能依 IP 網段，而主機 IP 事先不知道，所以這裡整體允許；
+  實際限制在 App 程式裡：http:// 只接受 10/8、172.16/12、192.168/16、100.64/10 的 IPv4（lib/src/hosts.dart）。
+  Tailscale 模式一律 https，且只信任系統憑證（不信任使用者自行安裝的 CA）。
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

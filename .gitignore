@@ -25,3 +25,12 @@ Thumbs.db
 
 # 瀏覽器測試暫存（截圖可能含真實主機名稱）
 .playwright-mcp/
+
+# 建置產物與簽章：不進版控（APK 放 GitHub Release）
+*.apk
+*.aab
+*.jks
+*.keystore
+key.properties
+local.properties
+*.dmg

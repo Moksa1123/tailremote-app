@@ -1,36 +1,20 @@
 # 第三方元件授權
 
-## qrcode-generator 1.4.4（`app/vendor/qrcode.js`）
+RemoGate 本身以 AGPL-3.0-only 授權。App 使用的 Dart／Flutter 套件（版本鎖定在 `app/pubspec.lock`）：
 
-- 作者：Kazuhiko Arase（http://www.d-project.com/）
-- 授權：MIT
-- 來源：https://github.com/kazuhikoarase/qrcode-generator（npm `qrcode-generator@1.4.4`，未修改）
+| 套件 | 授權 | 用途 |
+|---|---|---|
+| Flutter SDK、material_ui | BSD-3-Clause | App 框架與介面 |
+| webview_flutter、webview_flutter_android、webview_flutter_wkwebview | BSD-3-Clause | 在 App 內顯示 TailRemote 主機的畫面 |
+| shared_preferences | BSD-3-Clause | 在裝置本機存主機清單 |
+| url_launcher | BSD-3-Clause | 用系統瀏覽器開外部連結 |
+| qr_flutter | BSD-3-Clause | 工作坊 QR code |
 
-```
-Copyright (c) 2009 Kazuhiko Arase
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-THE SOFTWARE.
-```
+以上授權都可以與 AGPL-3.0 一起散布。完整授權文字隨各套件發布（`flutter pub deps` 可列出所有間接相依）。
 
 "QR Code" is a registered trademark of DENSO WAVE INCORPORATED.
 
-## 參考但未使用程式碼的專案
+## 參考的專案
 
-- TailRemote（https://github.com/LewisOrton/tailremote，AGPL-3.0）：只閱讀原始碼了解主機的埠號、路徑和同源規則，沒有複製程式碼。
-- TailDesk / taildesk-mobile（https://github.com/akari-sora/taildesk-mobile，AGPL-3.0）：參考其網址分類與 token 不落地的設計原則，沒有複製程式碼。
+- TailRemote（https://github.com/LewisOrton/tailremote，AGPL-3.0）：閱讀原始碼了解主機的埠號、API、同源規則與檢視器的鍵盤／文字輸入方式。RemoGate 在 App 內載入的檢視器網頁是主機執行時送來的，沒有內含在 App 裡。
+- TailDesk／taildesk-mobile（https://github.com/akari-sora/taildesk-mobile，AGPL-3.0-only）：參考其網址分類與 token 不落地的設計原則；目前沒有複製程式碼。

@@ -1,58 +1,80 @@
-# RemoGate 遙控門（暫定名）
+# RemoGate 遙控門
 
-**TailRemote 的非官方連線小幫手**：記住每台電腦的 MagicDNS 完整網址、檢查現在連不連得到、連不上時依你的裝置告訴你要改哪個設定，再打開 TailRemote 主機自己的遠端桌面網頁。附一個在電腦上跑的連線診斷工具，和工作坊用的 QR 卡。
+**TailRemote 的非官方原生 App（Android／macOS）**：記住家裡每台電腦的網址，一步步診斷為什麼連不上，然後在 App 裡直接操作遠端桌面，並補上手機打不出來的鍵、快捷鍵、中文輸入、直式／橫式與平板版面。
 
-> 本專案與 [TailRemote](https://tailremote.com)（Lewis Orton）及 Tailscale Inc. 無關聯。TailRemote 是 AGPL-3.0 的開源遠端桌面；本專案沒有使用它的程式碼。
+> 本專案與 [TailRemote](https://tailremote.com)（Lewis Orton）及 Tailscale Inc. 無關聯。被控制的電腦要先裝好 TailRemote 主機與 Tailscale。
 
-## 能做什麼
+## 功能
 
-- 📋 **主機清單**：存在你自己的瀏覽器，不上傳、不需要帳號、不存 token。
-- 🚦 **一鍵檢查**：綠燈＝DNS、憑證、Tailscale 路由都通。
-- 🩺 **連不上？**：依手機／電腦、瀏覽器自動排好檢查順序（私人 DNS、安全 DNS、iCloud 私密轉送、ACL…）。
-- 🔁 **直連備案**：手機查不到名稱時，改連 `http://100.x.x.x:7444`（TailRemote 的 LAN / VPN 直連模式）。
-- 🎤 **工作坊**：上台前檢查清單、大 QR code、一次列印所有主機的 QR 卡。
-- 🛠 **doctor 診斷工具**：在電腦上逐步檢查 tailnet、DNS、TLS、主機狀態，`--redact` 可遮掉名稱和 IP 再分享。
+- 🖥 **App 內遠端桌面**：直接顯示 TailRemote 主機的畫面（不用另開瀏覽器，也不受瀏覽器「安全 DNS」影響）。
+- ⌨️ **鍵盤列**：Ctrl／Alt／Shift／Win（Mac 主機顯示 ⌃⌥⇧⌘，點一下用一次、長按鎖住）、Esc、Tab、方向鍵、Home／End、PgUp／PgDn、Del、F1–F12。
+- 🀄 **文字輸入**：用手機或 Mac 自己的輸入法打中文再送出；可把裝置剪貼簿直接打進遠端。
+- ⚡ **快捷鍵面板**：依主機是 Windows 或 Mac 自動切換——Alt+Tab、Win+D、Ctrl+Alt+Del、工作管理員、⌘Tab、Spotlight、截圖、鎖定…
+- 🔄 **直式／橫式**：自動、鎖直式、鎖橫式。
+- 📱 **平板與寬視窗**：側邊導覽、多欄卡片、大按鈕鍵盤列；實體鍵盤（藍牙鍵盤、鍵盤套）直接可用。
+- 🩺 **診斷**：Tailscale 介面 → 系統 DNS → MagicDNS → TLS 憑證 → 主機狀態，一步步告訴你卡在哪；能分辨「主機正常、是這台裝置的 DNS 問題」。
+- 🔁 **直連備案**：手機查不到名稱時改用 `http://100.x.x.x:7444`（主機的 LAN／VPN 直連模式）。
+- 🎤 **工作坊**：上台前檢查清單、每台主機的 QR code。
+- 🔒 不存 token、不收集資料、沒有自己的伺服器。
 
-## 快速開始
+## 安裝與執行
 
-需要 Node.js 20 以上（不用安裝任何套件）。
+### Android
+
+從 [Releases](https://github.com/Moksa1123/tailremote-app/releases) 下載 `RemoGate-*.apk` 安裝（要允許「安裝不明來源的 App」）。目前是測試版簽章。
+
+### macOS
+
+從 Releases 下載 `RemoGate-macos.zip`，解壓後把 `RemoGate.app` 拖到「應用程式」。目前沒有 Apple 公證，第一次開啟要在 Finder 按右鍵 →「打開」。
+
+### 自己編譯
+
+需要 Flutter 3.50 以上。
 
 ```bash
-npm start            # 開 http://127.0.0.1:8765/ （只有本機能開）
-npm test             # 單元測試
-npm run doctor -- my-pc.example-tailnet.ts.net      # 診斷一台主機
-npm run doctor -- --all --redact                    # 診斷 tailnet 裡所有在線機器，遮掉名稱
-npm run check-secrets                               # commit 前檢查有沒有 token、真實主機名稱
+cd app
+flutter pub get
+flutter test                 # 單元測試
+flutter build apk --release  # Android：build/app/outputs/flutter-apk/app-release.apk
+flutter build macos          # macOS（要在 Mac 上，需 Xcode）
 ```
 
-手機要用的話，把 `app/` 放到任何 HTTPS 靜態網站（例如 GitHub Pages），用手機打開後「加到主畫面」。
+## 使用方式
 
-### 新增主機
+1. 在被控制的電腦打開 TailRemote，複製它顯示的網址（像 `https://my-pc.example-tailnet.ts.net:7443`）。
+2. RemoGate →「新增電腦」→ 貼上。不要用 `https://100.x.x.x`，憑證只認完整名稱。
+3. 綠燈就按「開啟遠端桌面」；紅燈按「診斷」。
+4. 遠端畫面左下角：⋯ 選單（鍵盤列、快捷鍵、直式／橫式、重新整理）、⌨️ 開關鍵盤列。Mac 上 ⌘⇧K 也能開關鍵盤列。
 
-在被控制的電腦打開 TailRemote，複製它顯示的網址（像 `https://my-pc.example-tailnet.ts.net:7443`）貼上。
+## 電腦上的命令列工具
 
-- ❌ 不要用 `https://100.x.x.x` 或短名稱：TailRemote 的憑證只認完整名稱。
-- ✅ 直連模式可以用 IP：`http://100.x.x.x:7444`（主機要先開「LAN / VPN 直連」，token 在主機的網頁輸入，不要貼進 App）。
+需要 Node.js 20 以上，不用安裝套件。
+
+```bash
+npm test                                         # 工具的單元測試
+npm run doctor -- my-pc.example-tailnet.ts.net   # 診斷一台主機
+npm run doctor -- --all --redact                 # 診斷所有在線機器，遮掉名稱和 IP（可投影）
+npm run check-secrets                            # commit／push 前檢查有沒有 token、真實主機名稱
+```
 
 ## 專案結構
 
 | 路徑 | 內容 |
 |---|---|
-| `app/` | PWA 本體（純 HTML/CSS/JS，不用建置） |
-| `app/lib/hosts.js` | 網址解析、驗證、清單匯入匯出 |
-| `app/lib/diagnose.js` | 依平台產生「連不上」檢查清單 |
-| `tools/doctor.mjs` | 連線診斷 CLI（只讀，不改任何設定） |
-| `tools/check-secrets.mjs` | commit／push 前的機密掃描 |
-| `server.mjs` | 開發用靜態伺服器，只綁 127.0.0.1 |
-| `docs/設計.md` | 設計文件：協定研究、平台比較、架構、安全性、授權、命名 |
+| `app/` | Flutter App（Android＋macOS） |
+| `app/lib/src/hosts.dart` | 網址解析與驗證 |
+| `app/lib/src/probe.dart`、`magicdns.dart` | 連線診斷 |
+| `app/lib/src/viewer_page.dart` | 遠端桌面（WebView）與鍵盤列、快捷鍵、直式／橫式 |
+| `app/lib/src/remote_input.dart` | 快捷鍵定義與送鍵／送文字的 JS 橋接 |
+| `tools/` | `doctor.mjs`（診斷 CLI）、`check-secrets.mjs`（機密掃描） |
+| `docs/設計.md` | 設計文件：協定研究、框架比較、WebView vs 自己實作、架構、安全性、授權 |
 
 ## 授權
 
-MIT，見 [LICENSE](LICENSE)。第三方元件見 [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)。
-為什麼不是 AGPL、什麼情況要改成 AGPL，見 [docs/設計.md §8](docs/設計.md#8-授權)。
+[GNU AGPL-3.0](LICENSE)（AGPL-3.0-only）。散布修改版時要用相同授權並提供原始碼。第三方元件見 [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)。
 
 ---
 
 ## English
 
-**RemoGate** (working name) is an unofficial companion PWA for [TailRemote](https://tailremote.com), the open-source browser remote desktop over Tailscale. It keeps a list of your hosts' full MagicDNS URLs, checks reachability (DNS + TLS + tailnet routing) with a cross-origin image probe, shows a device-specific troubleshooting checklist (Private DNS, Secure DNS / DoH, iCloud Private Relay, ACLs), supports TailRemote's LAN/VPN direct mode as a DNS-free fallback, and prints QR cards for workshops. A read-only Node CLI (`tools/doctor.mjs`) diagnoses connectivity from a computer. It never stores tokens and contains no TailRemote code. Not affiliated with TailRemote or Tailscale Inc. Licensed under MIT.
+**RemoGate** is an unofficial native companion app (Android & macOS, built with Flutter) for [TailRemote](https://tailremote.com), the open-source browser remote desktop over Tailscale. It stores your hosts' full MagicDNS URLs, runs step-by-step diagnostics (Tailscale interface → system DNS → direct MagicDNS query → TLS with SNI → host status) that can tell "host is fine, this device's DNS bypasses MagicDNS" apart from other failures, and opens the host's own viewer inside an in-app WebView. On top of the viewer it adds native controls: a key bar with sticky/lockable modifiers, arrows, F1–F12, an IME-friendly text box (Chinese input), OS-aware shortcut panels (Alt+Tab, Ctrl+Alt+Del, ⌘Tab, Spotlight…), orientation lock, and tablet/wide-window layouts. It supports TailRemote's LAN/VPN direct mode as a DNS-free fallback, never stores tokens, and has no servers of its own. Not affiliated with TailRemote or Tailscale Inc. Licensed under AGPL-3.0-only.

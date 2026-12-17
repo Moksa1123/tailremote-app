@@ -37,7 +37,7 @@ const RULES = [
   },
 ];
 
-const SKIP = [/^app\/vendor\//, /^LICENSE$/, /^package-lock\.json$/];
+const SKIP = [/^LICENSE$/, /^package-lock\.json$/, /^app\/pubspec\.lock$/];
 
 function files() {
   const out = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], { encoding: 'utf8' });

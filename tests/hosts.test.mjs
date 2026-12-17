@@ -3,8 +3,7 @@ import assert from 'node:assert/strict';
 import {
   parseHostInput, validateHost, viewerUrl, probeUrl, makeEntry, addEntry, removeEntry,
   sanitizeImported, exportList, isPrivateIpv4, isTailscaleIpv4, canProbeFrom,
-} from '../app/lib/hosts.js';
-import { detectPlatform, checklist } from '../app/lib/diagnose.js';
+} from '../tools/lib/hosts.js';
 
 const FQDN = 'my-pc.example-tailnet.ts.net';
 
@@ -81,19 +80,4 @@ test('匯入只留白名單欄位、丟掉 token 和壞資料', () => {
   assert.ok(r.list.every((e) => !('token' in e)));
   assert.ok(!exportList(r.list).includes('secret'));
   assert.ok(sanitizeImported('nope').error);
-});
-
-test('平台偵測與檢查清單', () => {
-  const android = detectPlatform('Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36');
-  assert.equal(android.os, 'android');
-  assert.equal(android.browser, 'chrome');
-  const ids = checklist(android).map((i) => i.id);
-  assert.ok(ids.includes('android-private-dns'));
-  assert.ok(ids.includes('secure-dns'));
-  assert.ok(ids.includes('direct-fallback'));
-
-  const iphone = detectPlatform('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1');
-  assert.equal(iphone.os, 'ios');
-  assert.equal(iphone.browser, 'safari');
-  assert.ok(checklist(iphone).some((i) => i.id === 'ios-dns'));
 });

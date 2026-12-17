@@ -14,7 +14,7 @@ import tls from 'node:tls';
 import https from 'node:https';
 import http from 'node:http';
 import { execFile } from 'node:child_process';
-import { parseHostInput, DEFAULT_PORT } from '../app/lib/hosts.js';
+import { parseHostInput, DEFAULT_PORT } from './lib/hosts.js';
 
 const MAGIC_DNS = '100.100.100.100';
 const TIMEOUT = 6000;
