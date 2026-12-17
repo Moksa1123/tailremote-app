@@ -745,6 +745,15 @@ class L10nZh extends L10n {
   String get mouseRight => '右鍵';
 
   @override
+  String get mouseLeftAria => '左鍵（按住可拖曳）';
+
+  @override
+  String get mouseWheelAria => '滾輪（上下拖動捲動，點一下是中鍵）';
+
+  @override
+  String get mouseRightAria => '右鍵';
+
+  @override
   String get mouseSettingsTitle => '滑鼠與觸控';
 
   @override

@@ -313,16 +313,19 @@ String? viewerCss({DockPlacement? dock, double cursorScale = 1, String leftLabel
 #mouseDock .mouseKey .mouseKeyArt{display:none!important}
 #mouseDock .mouseLeft::after{content:${jsonEncode(leftLabel)}}
 #mouseDock .mouseRight::after{content:${jsonEncode(rightLabel)}}
-#mouseDock .mouseKey.held,#mouseDock .mouseKey[aria-pressed=true]{background:rgba(96,165,250,.55)!important}
-#mouseDock .mouseWheel{width:$k!important;height:${px(dock._wheelLong)}!important;margin:0!important;flex:none!important;border-radius:12px!important}
+#mouseDock .mouseKey.held,#mouseDock .mouseKey[aria-pressed=true]{background:#fff!important;color:#000!important}
+#mouseDock .mouseWheel{width:$k!important;height:${px(dock._wheelLong)}!important;margin:0!important;flex:none!important;border-radius:12px!important;background:rgba(255,255,255,.12)!important;border:1.5px solid rgba(255,255,255,.72)!important;box-shadow:none!important}
+#mouseDock .mouseWheel .wheelRidges{display:block!important;opacity:1!important;inset:6px 10px!important;background-image:repeating-linear-gradient(to bottom,rgba(255,255,255,.85) 0px,rgba(255,255,255,.85) 2px,transparent 2px,transparent 7px)!important}
+#mouseDock .mouseWheel.held,#mouseDock .mouseWheel.scrolling{background:rgba(255,255,255,.35)!important;border-color:#fff!important}
 #mouseDock.dock-hidden{opacity:0!important;pointer-events:none!important}
 ''');
   }
   return b.isEmpty ? null : b.toString();
 }
 
-String configJsCall({required bool pan, required bool zoomHintShown}) =>
-    'window.__remogate?window.__remogate.config(${jsonEncode({'pan': pan, 'zoomHintShown': zoomHintShown})}):false';
+/// aria：報讀用的中文名稱，key 是 left／wheel／right（檢視器原本是英文）。
+String configJsCall({required bool pan, required bool zoomHintShown, Map<String, String> aria = const {}}) =>
+    'window.__remogate?window.__remogate.config(${jsonEncode({'pan': pan, 'zoomHintShown': zoomHintShown, 'aria': aria})}):false';
 
 const String releaseGestureJsCall = 'window.__remogate?window.__remogate.releaseGesture():false';
 
@@ -336,8 +339,8 @@ abstract class RemoteInput {
   /// 注入 App 樣式；null＝移除（回到檢視器原樣）。
   Future<bool> style(String? css);
 
-  /// 觸控設定：放大後雙指平移開關、縮放提示看過沒。
-  Future<bool> config({required bool pan, required bool zoomHintShown});
+  /// 觸控設定：放大後雙指平移開關、縮放提示看過沒、滑鼠鍵的報讀名稱。
+  Future<bool> config({required bool pan, required bool zoomHintShown, Map<String, String> aria = const {}});
 
   /// 收掉進行中的合成手勢（進背景、轉向、結束連線），檢視器不會以為還有手指按著。
   Future<bool> releaseGesture();
@@ -490,7 +493,27 @@ const String bridgeJs = r'''
     if (o && typeof o.pan === 'boolean') cfg.pan = o.pan;
     if (o && o.zoomHintShown) zoomHinted = true;
     if (!cfg.pan) releaseGesture();
+    if (o && o.aria) setAria(o.aria);
     return true;
+  }
+  // 報讀名稱改成 App 的中文。檢視器換語言（data-i18n-aria）會蓋回英文，所以只盯這三個元素的 aria-label 改回來。
+  var aria = null, ariaObs = null;
+  function ariaTargets() {
+    return { left: document.querySelector('#mouseDock .mouseLeft'), wheel: document.getElementById('mouseWheel'), right: document.querySelector('#mouseDock .mouseRight') };
+  }
+  function applyAria() {
+    if (!aria) return;
+    var t = ariaTargets();
+    for (var k in t) { if (t[k] && aria[k] && t[k].getAttribute('aria-label') !== aria[k]) t[k].setAttribute('aria-label', aria[k]); }
+  }
+  function setAria(a) {
+    aria = a;
+    applyAria();
+    if (!ariaObs && typeof MutationObserver === 'function') {
+      ariaObs = new MutationObserver(applyAria);
+      var t = ariaTargets();
+      for (var k in t) { if (t[k]) ariaObs.observe(t[k], { attributes: true, attributeFilter: ['aria-label'] }); }
+    }
   }
 
   window.__remogate = {

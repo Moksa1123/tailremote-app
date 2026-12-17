@@ -207,7 +207,11 @@ class ViewerShellState extends State<ViewerShell> with WidgetsBindingObserver {
     final cfg = (pan: _mouse.twoFingerPan, hint: _mouse.zoomHintShown);
     if (cfg != _sentConfig) {
       _sentConfig = cfg;
-      widget.input.config(pan: cfg.pan, zoomHintShown: cfg.hint);
+      widget.input.config(
+        pan: cfg.pan,
+        zoomHintShown: cfg.hint,
+        aria: {'left': l.mouseLeftAria, 'wheel': l.mouseWheelAria, 'right': l.mouseRightAria},
+      );
     }
   }
 
@@ -259,8 +263,8 @@ class ViewerShellState extends State<ViewerShell> with WidgetsBindingObserver {
       if (d != null && !d.vertical) y = math.min(y, box.height - d.bottom - d.extent.$2 - Space.s - s); // 放在滑鼠盤上面
       return Offset(box.width - s - Space.s, y);
     }
-    // 橫式：右下（把手在右側中間，不重疊）；右側有直排滑鼠盤就放在它左邊。
-    final x = d != null && d.vertical ? box.width - d.right - d.extent.$1 - Space.s - s : box.width - s - Space.s;
+    // 橫式：右下（把手在右側中間，不重疊）；右側黑邊給了直排滑鼠盤，就放左下、靠近 pill，少蓋遠端畫面右下角。
+    final x = d != null && d.vertical ? Space.s : box.width - s - Space.s;
     final y = d != null && !d.vertical ? box.height - d.bottom - d.extent.$2 - Space.s - s : box.height - s - Space.s;
     return Offset(x, y);
   }
