@@ -42,11 +42,13 @@ class FakeRemoteInput implements RemoteInput {
   }
 
   final configs = <({bool pan, bool hint})>[];
+  Map<String, String> aria = const {};
   int releasedGestures = 0;
 
   @override
-  Future<bool> config({required bool pan, required bool zoomHintShown}) async {
+  Future<bool> config({required bool pan, required bool zoomHintShown, Map<String, String> aria = const {}}) async {
     configs.add((pan: pan, hint: zoomHintShown));
+    this.aria = aria;
     return true;
   }
 
@@ -189,15 +191,15 @@ class DockPreview extends StatelessWidget {
       height: d.vertical ? (d.large ? 104.0 : 88.0) : k,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0x3DFFFFFF)),
-        color: const Color(0x40404C80),
+        border: Border.all(color: const Color(0xB8FFFFFF), width: 1.5),
+        color: const Color(0x1FFFFFFF),
       ),
       child: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             for (var i = 0; i < (d.vertical ? 9 : 5); i++)
-              Container(width: k * .6, height: 1.5, margin: const EdgeInsets.symmetric(vertical: 2.25), color: const Color(0x5CFFFFFF)),
+              Container(width: k * .6, height: 2, margin: const EdgeInsets.symmetric(vertical: 2.5), color: const Color(0xD9FFFFFF)),
           ],
         ),
       ),
@@ -808,6 +810,10 @@ void main() {
       expect(css, contains('content:"左鍵"'));
       expect(css, isNot(contains('#touchCursor'))); // 游標標準大小不注入
       expect(input.configs.last, (pan: true, hint: false));
+      expect(input.aria['wheel'], startsWith('滾輪')); // 報讀念中文
+      expect(css, contains('.wheelRidges{display:block')); // 滾輪看得出是滾輪
+      expect(css, isNot(contains('96,165,250'))); // 按住是反白，不用藍色
+      await saveShot(tester, 'mouse_portrait_default'); // 預設什麼都不開
 
       final dock = tester.getRect(find.byKey(const Key('dock-preview')));
       // 放大提示浮在滑鼠盤上方（下面還有鍵盤 pill）。
@@ -821,7 +827,7 @@ void main() {
       await saveShot(tester, 'mouse_portrait');
     });
 
-    testWidgets('橫式手機：滑鼠盤直排放右側，跟把手同一條邊線，方向盤在它左邊', (tester) async {
+    testWidgets('橫式手機：滑鼠盤直排放右側，跟把手同一條邊線，方向盤放左下', (tester) async {
       setSize(tester, landscape);
       addTearDown(tester.view.reset);
       final input = FakeRemoteInput();
@@ -831,6 +837,7 @@ void main() {
       expect(d.vertical, isTrue);
       expect(d.right, 16);
       expect(input.styles.last, contains('right:16.0px'));
+      await saveShot(tester, 'mouse_landscape_default'); // 預設什麼都不開
       final h = tester.getRect(handle);
       final dock = tester.getRect(find.byKey(const Key('dock-preview')));
       expect(h.overlaps(dock), isFalse);

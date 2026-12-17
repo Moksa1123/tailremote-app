@@ -62,8 +62,8 @@ class WebRemoteInput implements RemoteInput {
   }
 
   @override
-  Future<bool> config({required bool pan, required bool zoomHintShown}) {
-    _config = configJsCall(pan: pan, zoomHintShown: zoomHintShown);
+  Future<bool> config({required bool pan, required bool zoomHintShown, Map<String, String> aria = const {}}) {
+    _config = configJsCall(pan: pan, zoomHintShown: zoomHintShown, aria: aria);
     return _run(_config!, notify: false);
   }
 

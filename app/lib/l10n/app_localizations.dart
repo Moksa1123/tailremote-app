@@ -1407,6 +1407,24 @@ abstract class L10n {
   /// **'右鍵'**
   String get mouseRight;
 
+  /// No description provided for @mouseLeftAria.
+  ///
+  /// In zh, this message translates to:
+  /// **'左鍵（按住可拖曳）'**
+  String get mouseLeftAria;
+
+  /// No description provided for @mouseWheelAria.
+  ///
+  /// In zh, this message translates to:
+  /// **'滾輪（上下拖動捲動，點一下是中鍵）'**
+  String get mouseWheelAria;
+
+  /// No description provided for @mouseRightAria.
+  ///
+  /// In zh, this message translates to:
+  /// **'右鍵'**
+  String get mouseRightAria;
+
   /// No description provided for @mouseSettingsTitle.
   ///
   /// In zh, this message translates to:
