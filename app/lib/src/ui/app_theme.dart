@@ -89,6 +89,18 @@ class RingedStadiumBorder extends StadiumBorder {
   @override
   RingedStadiumBorder copyWith({BorderSide? side}) => RingedStadiumBorder(side: side ?? this.side, ring: ring);
 
+  // 形狀改變時 Material 會做過渡；繼承來的 lerp 會回傳普通 StadiumBorder，框就不見了。
+  // 過渡到一半以後保留框，確保動畫跑完畫的是有框的形狀。
+  @override
+  ShapeBorder? lerpFrom(ShapeBorder? a, double t) {
+    if (t < 0.5) return super.lerpFrom(a, t);
+    final from = a is OutlinedBorder ? a.side : side;
+    return RingedStadiumBorder(side: BorderSide.lerp(from, side, t), ring: ring);
+  }
+
+  @override
+  ShapeBorder? lerpTo(ShapeBorder? b, double t) => t < 0.5 ? this : super.lerpTo(b, t);
+
   @override
   void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}) {
     super.paint(canvas, rect, textDirection: textDirection);
