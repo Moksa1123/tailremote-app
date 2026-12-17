@@ -260,12 +260,87 @@ String textJsCall(String text) => 'window.__remogate?window.__remogate.text(${js
 String keysJsCall(List<KeyStroke> strokes) =>
     'window.__remogate?window.__remogate.keys(${jsonEncode([for (final s in strokes) s.toJson()])}):false';
 
+String styleJsCall(String? css) => 'window.__remogate?window.__remogate.style(${jsonEncode(css ?? '')}):false';
+
+/// 手機上滑鼠盤（#mouseDock：左鍵、滾輪、右鍵）固定成長方形的位置。
+/// right／bottom 是離 WebView 邊緣的距離（CSS px；TailRemote 頁面是 width=device-width，等於 dp）。
+class DockPlacement {
+  const DockPlacement({required this.vertical, required this.right, required this.bottom, this.large = false});
+
+  /// 真＝橫式放右側直排；假＝直式放底部中間橫排。
+  final bool vertical;
+  final double right, bottom;
+  final bool large;
+
+  double get _key => large ? 56 : 48; // 按鍵短邊（≥48dp）
+  double get _keyLong => vertical ? _key : (large ? 84 : 72);
+  double get _wheelLong => vertical ? (large ? 104 : 88) : _key;
+  static const _pad = 4.0, _gap = 4.0;
+
+  /// 滑鼠盤佔的寬高（外殼用來避開把手、方向盤）。
+  (double, double) get extent => vertical
+      ? (_key + _pad * 2, _key * 2 + _wheelLong + _gap * 2 + _pad * 2)
+      : (_keyLong * 2 + _key + _gap * 2 + _pad * 2, _key + _pad * 2);
+
+  @override
+  bool operator ==(Object other) =>
+      other is DockPlacement && other.vertical == vertical && other.right == right && other.bottom == bottom && other.large == large;
+
+  @override
+  int get hashCode => Object.hash(vertical, right, bottom, large);
+}
+
+/// 給 TailRemote 檢視器的樣式。手指按的仍是檢視器自己的按鈕（按住拖曳、中鍵、拖開停住連續捲動都照它原本的行為），
+/// App 只改外觀、位置與游標大小，只認 DOM id。dock 為 null＝滑鼠盤維持原樣；什麼都沒改回 null（不注入）。
+String? viewerCss({DockPlacement? dock, double cursorScale = 1, String leftLabel = 'L', String rightLabel = 'R'}) {
+  final b = StringBuffer();
+  if (cursorScale != 1) {
+    b.writeln('#touchCursor svg{scale:${cursorScale.toStringAsFixed(2)}!important}');
+    b.writeln('#touchCursor.pressed svg{scale:${(cursorScale * .86).toStringAsFixed(2)}!important}');
+  }
+  if (dock != null) {
+    String px(double v) => '${v.toStringAsFixed(1)}px';
+    final place = dock.vertical
+        ? 'left:auto!important;right:${px(dock.right)}!important;flex-direction:column!important;transform:none!important;'
+        : 'left:50%!important;right:auto!important;flex-direction:row!important;transform:translateX(-50%)!important;';
+    final k = px(dock._key);
+    b.write('''
+#dockKeyboard{display:none!important}
+#mouseDock{position:fixed!important;top:auto!important;bottom:${px(dock.bottom)}!important;${place}width:auto!important;height:auto!important;display:flex!important;align-items:center!important;gap:4px!important;padding:4px!important;border-radius:16px!important;background:rgba(24,24,28,.86)!important;transition:opacity .2s ease!important}
+#mouseDock[hidden]{display:none!important}
+#mouseDock:before{display:none!important}
+#mouseDock .mouseKey{width:${px(dock._keyLong)}!important;height:$k!important;flex:none!important;clip-path:none!important;border-radius:12px!important;background:rgba(255,255,255,.12)!important;color:#fff!important;font:600 14px/$k system-ui,sans-serif!important;text-align:center!important}
+#mouseDock .mouseKey .mouseKeyArt{display:none!important}
+#mouseDock .mouseLeft::after{content:${jsonEncode(leftLabel)}}
+#mouseDock .mouseRight::after{content:${jsonEncode(rightLabel)}}
+#mouseDock .mouseKey.held,#mouseDock .mouseKey[aria-pressed=true]{background:rgba(96,165,250,.55)!important}
+#mouseDock .mouseWheel{width:$k!important;height:${px(dock._wheelLong)}!important;margin:0!important;flex:none!important;border-radius:12px!important}
+#mouseDock.dock-hidden{opacity:0!important;pointer-events:none!important}
+''');
+  }
+  return b.isEmpty ? null : b.toString();
+}
+
+String configJsCall({required bool pan, required bool zoomHintShown}) =>
+    'window.__remogate?window.__remogate.config(${jsonEncode({'pan': pan, 'zoomHintShown': zoomHintShown})}):false';
+
+const String releaseGestureJsCall = 'window.__remogate?window.__remogate.releaseGesture():false';
+
 /// 送進遠端的介面。正式版是 WebView（WebRemoteInput），測試用假的記錄送了什麼。
 abstract class RemoteInput {
   Future<bool> keys(List<KeyStroke> strokes);
 
   /// 純文字（走 TailRemote 的文字輸入路徑，可用中文），不套用修飾鍵（第三階段補充 §5-1）。
   Future<bool> text(String text);
+
+  /// 注入 App 樣式；null＝移除（回到檢視器原樣）。
+  Future<bool> style(String? css);
+
+  /// 觸控設定：放大後雙指平移開關、縮放提示看過沒。
+  Future<bool> config({required bool pan, required bool zoomHintShown});
+
+  /// 收掉進行中的合成手勢（進背景、轉向、結束連線），檢視器不會以為還有手指按著。
+  Future<bool> releaseGesture();
 }
 
 /// 注入到主機頁面的 helper。重複注入沒關係（已存在就跳過）。
@@ -306,7 +381,122 @@ const String bridgeJs = r'''
     f.dispatchEvent(new InputEvent('input', { inputType: 'insertText', data: s, bubbles: true }));
     return true;
   }
-  window.__remogate = { keys: keys, text: text, ready: function () { return !!stage(); } };
+  // 注入／移除 App 的樣式（目前用來把檢視器的滑鼠盤固定成側邊長方形）。只認 DOM id，不碰檢視器內部函式。
+  // 回傳 false＝檢視器沒有滑鼠盤（版本不同），App 不提示、照原樣。
+  function style(css) {
+    var s = document.getElementById('remogate-style');
+    if (!css) { if (s) s.remove(); return true; }
+    if (!document.getElementById('mouseDock') || !document.getElementById('mouseWheel')) { if (s) s.remove(); return false; }
+    if (!s) { s = document.createElement('style'); s.id = 'remogate-style'; document.head.appendChild(s); }
+    s.textContent = css;
+    return true;
+  }
+  // ---- 放大後雙指平移 ----
+  // 檢視器原本：雙指平行拖＝捲動遠端、三指拖＝平移放大的畫面。北鼻要放大後改成雙指平移（捲動用滑鼠盤的滾輪）。
+  // 做法：只在「畫面有放大」時，於 window 捕捉階段看雙指；前 12px 判斷是平行拖（平移）還是張合（縮放）。
+  // 平移就把這組雙指換成合成的三指事件交給檢視器（走它自己的平移）；張合、雙指點（右鍵）、沒放大時都原封不動。
+  var cfg = { pan: true };
+  var g = null, faking = false, zoomHinted = false;
+  function videoEl() { return document.getElementById('screen'); }
+  function zoomed() {
+    var v = videoEl();
+    if (!v || !v.offsetWidth) return false;
+    return v.getBoundingClientRect().width > v.offsetWidth * 1.02;
+  }
+  function center(list) {
+    var x = 0, y = 0;
+    for (var i = 0; i < list.length; i++) { x += list[i].clientX; y += list[i].clientY; }
+    return { x: x / list.length, y: y / list.length };
+  }
+  function spread(list) { return Math.hypot(list[1].clientX - list[0].clientX, list[1].clientY - list[0].clientY); }
+  function fake(type, c) {
+    var t = stage();
+    if (!t || typeof Touch !== 'function') return false;
+    var pts = [], base = 7000;
+    if (c) {
+      var offs = [[-12, 0], [12, 0], [0, 12]];
+      for (var i = 0; i < 3; i++) {
+        pts.push(new Touch({ identifier: base + i, target: t, clientX: c.x + offs[i][0], clientY: c.y + offs[i][1] }));
+      }
+    }
+    var live = type === 'touchend' || type === 'touchcancel' ? [] : pts;
+    faking = true;
+    try {
+      t.dispatchEvent(new TouchEvent(type, { touches: live, targetTouches: live, changedTouches: pts.length ? pts : live, bubbles: true, cancelable: true }));
+    } catch (e) { faking = false; return false; }
+    faking = false;
+    return true;
+  }
+  function inStage(e) { var t = stage(); return t && e.target && t.contains(e.target); }
+  function swallow(e) { if (e.cancelable) e.preventDefault(); e.stopImmediatePropagation(); }
+  function endPan() {
+    if (g && g.kind === 'pan') fake('touchend', null);
+    g = null;
+  }
+  window.addEventListener('touchstart', function (e) {
+    if (faking || !cfg.pan || !inStage(e)) return;
+    if (g && g.kind === 'pan') { swallow(e); return; }
+    g = null;
+    if (e.touches.length !== 2) return;
+    if (zoomed()) {
+      var c = center(e.touches);
+      g = { kind: 'watch', start: c, last: c, span: spread(e.touches) };
+    } else if (!zoomHinted) {
+      g = { kind: 'pinch' }; // 沒放大：不插手，只在放開時看是不是放大了（第一次放大的提示）
+    }
+  }, { capture: true, passive: false });
+  window.addEventListener('touchmove', function (e) {
+    if (faking || !g) return;
+    if (g.kind === 'pinch') return;
+    if (g.kind === 'pan') {
+      swallow(e);
+      if (e.touches.length === 2) { g.last = center(e.touches); fake('touchmove', g.last); }
+      return;
+    }
+    if (e.touches.length !== 2) { g = null; return; }
+    var c = center(e.touches), travel = Math.hypot(c.x - g.start.x, c.y - g.start.y), ds = Math.abs(spread(e.touches) - g.span);
+    if (Math.max(travel, ds) < 12) { swallow(e); return; } // 判斷期：不讓檢視器先送捲輪
+    if (ds >= travel * 0.7 && ds >= 10) { g.kind = 'pinch'; return; }
+    swallow(e);
+    g.kind = 'pan';
+    if (!fake('touchstart', g.start) || !fake('touchmove', c)) { g = null; return; }
+    g.last = c;
+  }, { capture: true, passive: false });
+  function onEnd(e) {
+    if (faking) return;
+    if (g && g.kind === 'pan') {
+      swallow(e);
+      if (e.touches.length === 0) endPan();
+      return;
+    }
+    if (g && g.kind === 'pinch' && e.touches.length === 0) {
+      g = null;
+      setTimeout(function () {
+        if (!zoomHinted && zoomed() && window.RemoGateEvent) { zoomHinted = true; RemoGateEvent.postMessage('zoomed'); }
+      }, 150);
+      return;
+    }
+    if (e.touches.length === 0) g = null;
+  }
+  window.addEventListener('touchend', onEnd, { capture: true, passive: false });
+  window.addEventListener('touchcancel', function (e) {
+    if (faking) return;
+    if (g && g.kind === 'pan') { swallow(e); fake('touchcancel', null); }
+    g = null;
+  }, { capture: true, passive: false });
+  // App 進背景、轉向、結束連線：收掉進行中的合成手勢，檢視器不會以為還有手指按著。
+  function releaseGesture() { if (g && g.kind === 'pan') fake('touchcancel', null); g = null; return true; }
+  function config(o) {
+    if (o && typeof o.pan === 'boolean') cfg.pan = o.pan;
+    if (o && o.zoomHintShown) zoomHinted = true;
+    if (!cfg.pan) releaseGesture();
+    return true;
+  }
+
+  window.__remogate = {
+    keys: keys, text: text, style: style, config: config, releaseGesture: releaseGesture,
+    ready: function () { return !!stage(); }
+  };
   return true;
 })();
 ''';

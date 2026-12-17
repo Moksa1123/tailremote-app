@@ -15,6 +15,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../mouse_settings.dart';
 import '../remote_input.dart';
 import '../remote_keys.dart';
 import 'app_theme.dart';
@@ -51,7 +52,11 @@ class ViewerShell extends StatefulWidget {
     this.hasHardwareKeyboard = false,
     this.onHandleRect,
     this.autoHide = const Duration(seconds: 5),
+    this.mouseSettings,
   });
+
+  /// 「滑鼠與觸控」設定；null＝全 App 共用那一份（測試可換）。
+  final MouseSettings? mouseSettings;
 
   final String name;
   final Widget remote;
@@ -103,24 +108,38 @@ class ViewerShellState extends State<ViewerShell> with WidgetsBindingObserver {
   static const assumedRemoteAspect = 16 / 9;
   bool _toolbarOpen = false;
   HandleSide _side = HandleSide.right;
-  double _y = 0.5; // 把手中心在可用高度的比例
+  double? _y; // 把手中心在可用高度的比例；null＝預設（右側有滑鼠盤時靠上，否則置中）
   Timer? _hideTimer;
   Rect? _lastRect;
+
+  /// 手機的滑鼠盤（貼邊長方形）目前的位置；null＝不改（原樣、平板）。
+  DockPlacement? _dock;
+  String? _sentCss;
+  ({bool pan, bool hint})? _sentConfig;
+
+  MouseSettings get _mouse => widget.mouseSettings ?? MouseSettings.instance;
 
   bool get showKeys => _showKeys;
   bool get toolbarOpen => _toolbarOpen;
   bool get typing => _typing;
   bool get dpadOpen => _dpad;
+  DockPlacement? get dock => _dock;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _mouse.addListener(_onMouse);
+  }
+
+  void _onMouse() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _mouse.removeListener(_onMouse);
     releaseKeys(); // 保險：正常路徑在 _end／背景時就放過了；這裡 WebView 可能已拆掉，送不到也無妨。
     _hideTimer?.cancel();
     _handleFocus.dispose();
@@ -138,9 +157,58 @@ class ViewerShellState extends State<ViewerShell> with WidgetsBindingObserver {
     }
   }
 
-  /// 四個修飾鍵放開（不管當下有沒有按著，送了也無害）。
+  /// 四個修飾鍵放開（不管當下有沒有按著，送了也無害），並收掉進行中的雙指平移。
   Future<void> releaseKeys() async {
+    await widget.input.releaseGesture().catchError((_) => false);
     await widget.input.keys(releaseAllMods).catchError((_) => false);
+  }
+
+  /// 手機用貼邊長方形時，滑鼠盤放哪：直式底部中間橫排；橫式右側直排（跟把手同一條邊線）。
+  /// 高度不夠（例如橫式打字時）改放底部橫排。
+  DockPlacement? _dockFor(MediaQueryData mq, Size box) {
+    if (!_phone || _mouse.dock != MouseDockStyle.side) return null;
+    final large = _mouse.size == MouseDockSize.large;
+    final bottomInset = _stageReachesBottom ? mq.viewPadding.bottom : 0.0;
+    final flat = DockPlacement(vertical: false, right: 0, bottom: Space.s + bottomInset, large: large);
+    if (_portrait) return flat;
+    final right = mq.systemGestureInsets.right.clamp(Space.l, 64.0) + mq.viewPadding.right;
+    final side = DockPlacement(vertical: true, right: right, bottom: Space.s + bottomInset, large: large);
+    return side.extent.$2 + Space.s * 2 <= box.height ? side : flat;
+  }
+
+  /// 浮動提示（SnackBar）的邊距：避開滑鼠盤（底部橫排就墊高，右側直排就讓出右邊）。
+  EdgeInsets snackMargin() {
+    const base = EdgeInsets.all(Space.l);
+    final d = _dock;
+    final box = _stageKey.currentContext?.findRenderObject() as RenderBox?;
+    if (d == null || box == null || !box.hasSize) return base;
+    final screenH = MediaQuery.sizeOf(context).height;
+    final belowStage = screenH - box.localToGlobal(Offset(0, box.size.height)).dy;
+    return d.vertical
+        ? base.copyWith(right: d.right + d.extent.$1 + Space.s)
+        : base.copyWith(bottom: belowStage + d.bottom + d.extent.$2 + Space.s);
+  }
+
+  final _stageKey = GlobalKey();
+
+  /// 遠端畫面是不是一路延伸到螢幕底（下方沒有 pill／打字框）。
+  bool get _stageReachesBottom => !_typing && !(_portrait ? _showKeys : (_showKeys && !_landscapeRail));
+  bool _landscapeRail = true;
+
+  /// 把樣式和觸控設定送進 WebView（有變才送）。
+  void _syncWeb() {
+    if (!mounted) return;
+    final l = L10n.of(context);
+    final css = viewerCss(dock: _dock, cursorScale: cursorScale(_mouse.cursor), leftLabel: l.mouseLeft, rightLabel: l.mouseRight);
+    if (css != _sentCss) {
+      _sentCss = css;
+      widget.input.style(css);
+    }
+    final cfg = (pan: _mouse.twoFingerPan, hint: _mouse.zoomHintShown);
+    if (cfg != _sentConfig) {
+      _sentConfig = cfg;
+      widget.input.config(pan: cfg.pan, zoomHintShown: cfg.hint);
+    }
   }
 
   Future<void> sendCombo(KeyCombo c) => widget.input.keys(strokesFor(c));
@@ -183,13 +251,18 @@ class ViewerShellState extends State<ViewerShell> with WidgetsBindingObserver {
 
   Offset _defaultPad(Size box, bool portrait) {
     const s = DirectionPad.size;
+    final d = _dock;
     if (portrait) {
       // 直式：遠端畫面（假設 16:9、上下置中）下方的黑邊，靠右；避開 TailRemote 下方中間的滑鼠鍵。
       final videoH = box.width / assumedRemoteAspect;
-      return Offset(box.width - s - Space.s, (box.height + videoH) / 2 + Space.s);
+      var y = (box.height + videoH) / 2 + Space.s;
+      if (d != null && !d.vertical) y = math.min(y, box.height - d.bottom - d.extent.$2 - Space.s - s); // 放在滑鼠盤上面
+      return Offset(box.width - s - Space.s, y);
     }
-    // 橫式：右下（把手在右側中間，不重疊）。
-    return Offset(box.width - s - Space.s, box.height - s - Space.s);
+    // 橫式：右下（把手在右側中間，不重疊）；右側有直排滑鼠盤就放在它左邊。
+    final x = d != null && d.vertical ? box.width - d.right - d.extent.$1 - Space.s - s : box.width - s - Space.s;
+    final y = d != null && !d.vertical ? box.height - d.bottom - d.extent.$2 - Space.s - s : box.height - s - Space.s;
+    return Offset(x, y);
   }
 
   Offset _clampPad(Offset o, Size box) {
@@ -351,8 +424,13 @@ class ViewerShellState extends State<ViewerShell> with WidgetsBindingObserver {
         (_side == HandleSide.right ? gestures.right : gestures.left).clamp(Space.l, 64.0) +
         (_side == HandleSide.right ? mq.viewPadding.right : mq.viewPadding.left);
     const hh = 64.0;
-    final top = (box.maxHeight * _y - hh / 2).clamp(Space.s, box.maxHeight - hh - Space.s);
     final right = _side == HandleSide.right;
+    // 右側有直排滑鼠盤：把手預設靠上，而且不往下蓋到滑鼠盤。
+    final d = _dock;
+    final dockTop = right && d != null && d.vertical ? box.maxHeight - d.bottom - d.extent.$2 : null;
+    final y = _y ?? (dockTop != null ? 0.2 : 0.5);
+    final maxTop = math.max(Space.s, (dockTop ?? box.maxHeight) - hh - Space.s);
+    final top = (box.maxHeight * y - hh / 2).clamp(Space.s, maxTop);
 
     final handle = Semantics(
       button: true,
@@ -375,7 +453,7 @@ class ViewerShellState extends State<ViewerShell> with WidgetsBindingObserver {
           open: _toolbarOpen,
           pointsLeft: right,
           onTap: () => _toolbarOpen ? _closeToolbar() : _openToolbar(),
-          onDrag: (dy) => setState(() => _y = ((_y * box.maxHeight + dy) / box.maxHeight).clamp(0.1, 0.9)),
+          onDrag: (dy) => setState(() => _y = ((top + hh / 2 + dy) / box.maxHeight).clamp(0.1, 0.9)),
         ),
       ),
     );
@@ -425,7 +503,10 @@ class ViewerShellState extends State<ViewerShell> with WidgetsBindingObserver {
     final mq = MediaQuery.of(context);
     final size = mq.size;
     final portrait = size.height > size.width;
-    if (portrait != _portrait) _stopRepeat.value++; // 旋轉：方向盤停止連發
+    if (portrait != _portrait) {
+      _stopRepeat.value++; // 旋轉：方向盤停止連發
+      widget.input.releaseGesture().catchError((_) => false); // 旋轉：收掉進行中的雙指平移
+    }
     _portrait = portrait;
     _phone = isPhoneSize(size);
     if (portrait) _reportHandle(false);
@@ -444,14 +525,19 @@ class ViewerShellState extends State<ViewerShell> with WidgetsBindingObserver {
 
     final remote = Semantics(label: l.viewerRemoteLabel(widget.name), child: widget.remote);
     final stage = LayoutBuilder(
-      builder: (context, box) => Stack(
-        children: [
-          Positioned.fill(child: remote),
-          ...widget.overlays,
-          if (!portrait) Positioned.fill(child: _handleLayer(context, box)),
-          if (_phone && _dpad) _padLayer(box.biggest),
-        ],
-      ),
+      builder: (context, box) {
+        _dock = _dockFor(mq, box.biggest);
+        WidgetsBinding.instance.addPostFrameCallback((_) => _syncWeb());
+        return Stack(
+          key: _stageKey,
+          children: [
+            Positioned.fill(child: remote),
+            ...widget.overlays,
+            if (!portrait) Positioned.fill(child: _handleLayer(context, box)),
+            if (_phone && _dpad) _padLayer(box.biggest),
+          ],
+        );
+      },
     );
 
     Widget pill(Axis axis) => KeyPill(
@@ -506,6 +592,7 @@ class ViewerShellState extends State<ViewerShell> with WidgetsBindingObserver {
       // 直的 pill 放左側黑邊，內縮避開返回手勢區與鏡頭挖孔（§7.5-2）。
       final inset = math.max(mq.systemGestureInsets.left, mq.viewPadding.left);
       final fits = (size.width - KeyPill.railWidth - inset - Space.s) / size.height >= assumedRemoteAspect;
+      _landscapeRail = fits;
       body = fits
           ? Row(
               children: [

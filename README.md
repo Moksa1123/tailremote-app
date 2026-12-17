@@ -128,12 +128,14 @@ When a connection fails, the cause is usually on the phone, not the computer:
 | Tap | Left-click at the pointer |
 | Hold ~0.5 s, then drag | Drag with the left button held |
 | Two-finger tap | Right-click |
-| Two-finger drag | Scroll the remote screen |
+| Two-finger drag | Not zoomed: scroll the remote screen. Zoomed in: pan around (added by RemoGate; can be turned off) |
 | Pinch | Zoom in / out (on the phone only) |
-| Three-finger drag | Pan around while zoomed in |
+| Three-finger drag | Pan around while zoomed in (TailRemote's own gesture, still works) |
 | "Mouse" on the viewer toolbar | Shows on-screen mouse buttons (left, wheel, right) and switches between trackpad mode and direct mode (the pointer goes where your finger touches) |
 
 On-screen wheel: slide up / down to scroll; drag away and hold still to keep scrolling; tap for a middle-click.
+
+On phones, RemoGate turns TailRemote's mouse buttons into a rectangle along the edge: at the bottom in portrait, in the right-hand black bar in landscape, so it stays off the picture. In 設定 › 滑鼠與觸控 (Settings › Mouse & touch; also under ⋯ while connected) you can switch back to TailRemote's original buttons, make the buttons or the pointer bigger, or turn off two-finger panning. Changes apply right away.
 
 ## Command-line tools
 

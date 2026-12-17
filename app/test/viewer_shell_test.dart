@@ -8,9 +8,11 @@ import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:remogate/src/mouse_settings.dart';
 import 'package:remogate/src/remote_input.dart';
 import 'package:remogate/src/remote_keys.dart';
 import 'package:remogate/src/ui/app_theme.dart';
+import 'package:remogate/src/ui/key_pill.dart';
 import 'package:remogate/src/ui/locale.dart';
 import 'package:remogate/src/ui/tokens.dart';
 import 'package:remogate/src/ui/viewer_shell.dart';
@@ -28,6 +30,29 @@ class FakeRemoteInput implements RemoteInput {
   @override
   Future<bool> text(String t) async {
     texts.add(t);
+    return true;
+  }
+
+  final styles = <String?>[];
+
+  @override
+  Future<bool> style(String? css) async {
+    styles.add(css);
+    return true;
+  }
+
+  final configs = <({bool pan, bool hint})>[];
+  int releasedGestures = 0;
+
+  @override
+  Future<bool> config({required bool pan, required bool zoomHintShown}) async {
+    configs.add((pan: pan, hint: zoomHintShown));
+    return true;
+  }
+
+  @override
+  Future<bool> releaseGesture() async {
+    releasedGestures++;
     return true;
   }
 
@@ -105,6 +130,7 @@ Widget harness(
   ValueChanged<Rect?>? onHandleRect,
   EdgeInsets gesture = EdgeInsets.zero,
   EdgeInsets viewPadding = EdgeInsets.zero,
+  MouseSettings? mouse,
 }) => MaterialApp(
   debugShowCheckedModeBanner: false,
   locale: appLocale,
@@ -135,8 +161,70 @@ Widget harness(
     onReload: () async {},
     onShortcuts: onShortcuts ?? () {},
     onHandleRect: onHandleRect,
+    mouseSettings: mouse ?? MouseSettings(),
+    overlays: const [DockPreview()],
   ),
 );
+
+/// 假畫面上的滑鼠盤示意：照外殼算出的位置與大小畫出（真的滑鼠盤在 WebView 裡，由注入的 CSS 擺放）。
+class DockPreview extends StatelessWidget {
+  const DockPreview({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final d = _shell.currentState?.dock;
+    if (d == null) return const SizedBox.shrink();
+    final (w, h) = d.extent;
+    final k = d.large ? 56.0 : 48.0;
+    Widget key(String label, double kw, double kh) => Container(
+      width: kw,
+      height: kh,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: const Color(0x1FFFFFFF), borderRadius: BorderRadius.circular(12)),
+      child: Text(label, style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600)),
+    );
+    final long = d.vertical ? k : (d.large ? 84.0 : 72.0);
+    final wheel = Container(
+      width: k,
+      height: d.vertical ? (d.large ? 104.0 : 88.0) : k,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0x3DFFFFFF)),
+        color: const Color(0x40404C80),
+      ),
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var i = 0; i < (d.vertical ? 9 : 5); i++)
+              Container(width: k * .6, height: 1.5, margin: const EdgeInsets.symmetric(vertical: 2.25), color: const Color(0x5CFFFFFF)),
+          ],
+        ),
+      ),
+    );
+    final children = [key('左鍵', long, k), const SizedBox(width: 4, height: 4), wheel, const SizedBox(width: 4, height: 4), key('右鍵', long, k)];
+    return Positioned(
+      right: d.vertical ? d.right : 0,
+      left: d.vertical ? null : 0,
+      bottom: d.bottom,
+      child: IgnorePointer(
+        child: SizedBox(
+          width: d.vertical ? w : null,
+          child: Center(
+            child: Container(
+              key: const Key('dock-preview'),
+              width: w,
+              height: h,
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(color: const Color(0xDB18181C), borderRadius: BorderRadius.circular(16)),
+              child: d.vertical ? Column(children: children) : Row(children: children),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 void setSize(WidgetTester tester, Size s) {
   tester.view.physicalSize = s * 2;
@@ -205,7 +293,10 @@ void main() {
       expect(r.width, greaterThanOrEqualTo(48));
       expect(r.height, 64);
       expect(landscape.width - r.right, greaterThanOrEqualTo(16));
-      expect((r.center.dy - landscape.height / 2).abs(), lessThan(2));
+      // 右側下方有直排滑鼠盤：把手預設靠上（20%），不蓋到滑鼠盤。
+      expect((r.center.dy - landscape.height * 0.2).abs(), lessThan(2));
+      final d = _shell.currentState!.dock!;
+      expect(r.bottom, lessThanOrEqualTo(landscape.height - d.bottom - d.extent.$2));
       expect(reported, isNotNull); // 交給 Android 設返回手勢排除區
 
       await tester.tap(handle);
@@ -698,6 +789,140 @@ void main() {
       await tester.tap(find.text('F5'));
       await tester.pump();
       expect(input.log, ['↓F5', '↑F5']);
+    });
+  });
+
+  group('滑鼠與觸控（第一期）', () {
+    testWidgets('直式手機：滑鼠盤橫排放底部中間，方向盤預設在它上面', (tester) async {
+      setSize(tester, portrait);
+      addTearDown(tester.view.reset);
+      final input = FakeRemoteInput();
+      await tester.pumpWidget(harness(input, keys: true));
+      await settle(tester);
+      final d = _shell.currentState!.dock!;
+      expect(d.vertical, isFalse);
+      expect(d.extent.$2, 56); // 48 的鍵＋上下各 4
+      final css = input.styles.last!;
+      expect(css, contains('flex-direction:row'));
+      expect(css, contains('#mouseDock[hidden]{display:none!important}')); // 檢視器自己藏起來時不硬顯示
+      expect(css, contains('content:"左鍵"'));
+      expect(css, isNot(contains('#touchCursor'))); // 游標標準大小不注入
+      expect(input.configs.last, (pan: true, hint: false));
+
+      final dock = tester.getRect(find.byKey(const Key('dock-preview')));
+      // 放大提示浮在滑鼠盤上方（下面還有鍵盤 pill）。
+      expect(portrait.height - _shell.currentState!.snackMargin().bottom, lessThanOrEqualTo(dock.top));
+
+      await tester.tap(find.byTooltip('方向鍵'));
+      await settle(tester);
+      final pad = tester.getRect(find.byType(DirectionPad));
+      expect(pad.overlaps(dock), isFalse);
+      expect(tester.takeException(), isNull);
+      await saveShot(tester, 'mouse_portrait');
+    });
+
+    testWidgets('橫式手機：滑鼠盤直排放右側，跟把手同一條邊線，方向盤在它左邊', (tester) async {
+      setSize(tester, landscape);
+      addTearDown(tester.view.reset);
+      final input = FakeRemoteInput();
+      await tester.pumpWidget(harness(input, keys: true));
+      await settle(tester);
+      final d = _shell.currentState!.dock!;
+      expect(d.vertical, isTrue);
+      expect(d.right, 16);
+      expect(input.styles.last, contains('right:16.0px'));
+      final h = tester.getRect(handle);
+      final dock = tester.getRect(find.byKey(const Key('dock-preview')));
+      expect(h.overlaps(dock), isFalse);
+      expect(dock.right, closeTo(h.right, 0.5));
+      await tester.tap(find.byTooltip('方向鍵'));
+      await settle(tester);
+      expect(tester.getRect(find.byType(DirectionPad)).overlaps(dock), isFalse);
+      await saveShot(tester, 'mouse_landscape');
+    });
+
+    testWidgets('設定改了馬上生效：大、游標特大、原樣、關掉雙指平移', (tester) async {
+      setSize(tester, landscape);
+      addTearDown(tester.view.reset);
+      final input = FakeRemoteInput();
+      final mouse = MouseSettings();
+      await tester.pumpWidget(harness(input, mouse: mouse));
+      await settle(tester);
+
+      mouse.setSize(MouseDockSize.large);
+      mouse.setCursor(CursorSize.xlarge);
+      await settle(tester);
+      expect(_shell.currentState!.dock!.large, isTrue);
+      expect(input.styles.last, contains('height:56.0px'));
+      expect(input.styles.last, contains('#touchCursor svg{scale:2.20!important}'));
+      await saveShot(tester, 'mouse_landscape_large');
+
+      mouse.setDock(MouseDockStyle.original);
+      mouse.setTwoFingerPan(false);
+      await settle(tester);
+      expect(_shell.currentState!.dock, isNull);
+      expect(input.styles.last, isNot(contains('#mouseDock'))); // 只剩游標
+      expect(input.configs.last.pan, isFalse);
+      final h = tester.getRect(handle);
+      expect((h.center.dy - landscape.height / 2).abs(), lessThan(2)); // 沒有滑鼠盤：把手回到中間
+
+      mouse.reset();
+      await settle(tester);
+      expect(input.styles.last, contains('#mouseDock'));
+      expect(input.styles.last, isNot(contains('#touchCursor')));
+    });
+
+    testWidgets('樣式沒變就不重送', (tester) async {
+      setSize(tester, portrait);
+      addTearDown(tester.view.reset);
+      final input = FakeRemoteInput();
+      await tester.pumpWidget(harness(input));
+      await settle(tester);
+      expect(input.styles.length, 1);
+      _shell.currentState!.toggleKeys(); // 重建好幾次
+      await settle(tester);
+      _shell.currentState!.toggleKeys();
+      await settle(tester);
+      expect(input.styles.length, 1);
+      expect(input.configs.length, 1);
+    });
+
+    testWidgets('平板不改滑鼠盤', (tester) async {
+      setSize(tester, const Size(1180, 820));
+      addTearDown(tester.view.reset);
+      final input = FakeRemoteInput();
+      await tester.pumpWidget(harness(input));
+      await settle(tester);
+      expect(_shell.currentState!.dock, isNull);
+      expect(input.styles, isEmpty); // 標準游標＋平板：什麼都不注入
+      expect(input.configs, isNotEmpty); // 雙指平移照樣設定
+    });
+
+    testWidgets('進背景、轉向、重新整理都會收掉雙指平移', (tester) async {
+      setSize(tester, portrait);
+      addTearDown(tester.view.reset);
+      final input = FakeRemoteInput();
+      await tester.pumpWidget(harness(input));
+      await settle(tester);
+      final n0 = input.releasedGestures;
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump();
+      expect(input.releasedGestures, greaterThan(n0));
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      final n1 = input.releasedGestures;
+      setSize(tester, landscape);
+      await settle(tester);
+      expect(input.releasedGestures, greaterThan(n1));
+      final n2 = input.releasedGestures;
+      await tester.tap(handle);
+      await settle(tester);
+      await tester.tap(find.byTooltip('重新整理'));
+      await tester.pump();
+      expect(input.releasedGestures, greaterThan(n2));
     });
   });
 
