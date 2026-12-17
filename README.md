@@ -1,87 +1,153 @@
-# RemoGate 遙控門
+<p align="center"><img src="app/assets/icon/macos.png" width="96" alt=""></p>
 
-**TailRemote 的非官方原生 App（Android／macOS）**：記住家裡每台電腦的網址，一步步診斷為什麼連不上，然後在 App 裡直接操作遠端桌面，並補上手機打不出來的鍵、快捷鍵、中文輸入、直式／橫式與平板版面。
+<h1 align="center">RemoGate</h1>
 
-> 本專案與 [TailRemote](https://tailremote.com)（Lewis Orton）及 Tailscale Inc. 無關聯。被控制的電腦要先裝好 TailRemote 主機與 Tailscale。
+<p align="center">An unofficial native app for TailRemote (Android / macOS)<br>Remembers your computers, tells you why one won't connect, and makes the remote desktop comfortable on a phone.</p>
 
-## 功能
+<p align="center"><b>English</b> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a></p>
 
-- 🖥 **App 內遠端桌面**：直接顯示 TailRemote 主機的畫面（不用另開瀏覽器，也不受瀏覽器「安全 DNS」影響）。
-- ⌨️ **鍵盤列**：Ctrl／Alt／Shift／Win（Mac 主機顯示 ⌃⌥⇧⌘，點一下用一次、長按鎖住）、Esc、Tab、方向鍵、Home／End、PgUp／PgDn、Del、F1–F12。
-- 🀄 **文字輸入**：用手機或 Mac 自己的輸入法打中文再送出；可把裝置剪貼簿直接打進遠端。
-- ⚡ **快捷鍵面板**：依主機是 Windows 或 Mac 自動切換——Alt+Tab、Win+D、Ctrl+Alt+Del、工作管理員、⌘Tab、Spotlight、截圖、鎖定…
-- 🔊 **媒體鍵**：音量＋／−、靜音、播放／暫停。
-- 🧩 **自訂巨集**：把一串按鍵、文字、等待存起來一鍵執行（例如 `Win+R` → `text: notepad` → `Enter`）。
-- 🔄 **直式／橫式**：自動、鎖直式、鎖橫式。
-- 🖼 **macOS**：全螢幕（⌃⌘F）、擷取遠端畫面存到「下載」。
-- 🕘 **連線紀錄**：只存在本機，主機卡片顯示上次連線時間。
-- 📱 **平板與寬視窗**：側邊導覽、多欄卡片、大按鈕鍵盤列；實體鍵盤（藍牙鍵盤、鍵盤套）直接可用。
-- 🩺 **診斷**：Tailscale 介面 → 系統 DNS → MagicDNS → TLS 憑證 → 主機狀態，一步步告訴你卡在哪；能分辨「主機正常、是這台裝置的 DNS 問題」。
-- 🛟 **DNS 救援模式（Android）**：手機 DNS 查不到主機（私人 DNS、其他 VPN 搶走 DNS）時，App 自動用 MagicDNS 找到主機再連，不用改手機設定。
-- 🔁 **直連備案**：手機查不到名稱時改用 `http://100.x.x.x:7444`（主機的 LAN／VPN 直連模式）。
-- 🎤 **工作坊**：上台前檢查清單、每台主機的 QR code。
-- 🔒 不存 token、不收集資料、沒有自己的伺服器。
+> Not affiliated with [TailRemote](https://tailremote.com) (Lewis Orton) or Tailscale Inc. The computer you control needs the TailRemote host and Tailscale installed.
+>
+> The app's interface is currently in Traditional Chinese only. The screenshots below show it.
 
-## 安裝與執行
+<p align="center">
+  <img src="docs/images/computers.webp" width="200" alt="Computer list: each computer shows whether it can connect">
+  <img src="docs/images/diagnosis.webp" width="200" alt="Diagnosis: step-by-step view of where the connection fails">
+  <img src="docs/images/viewer-portrait.webp" width="200" alt="Portrait: key bar at the bottom and a floating arrow pad">
+</p>
+<p align="center"><img src="docs/images/viewer-landscape.webp" width="620" alt="Landscape: the key bar moves into the left black bar so the remote screen keeps its full height"></p>
+<p align="center"><sub>Screenshots use example data; the remote screen is a placeholder.</sub></p>
 
-### Android
+## Why
 
-從 [Releases](https://github.com/Moksa1123/tailremote-app/releases) 下載 `RemoGate-*.apk` 安裝（要允許「安裝不明來源的 App」）。目前是測試版簽章。
+TailRemote lets you control a computer from a browser. On a phone, though:
 
-### macOS
+- The URL is long and hard to remember, and you have to find it again on every new device.
+- When it fails you get a blank page, with no hint whether the computer is asleep, Tailscale is off, or the phone's DNS is the problem.
+- The phone keyboard has no Ctrl, Alt, Esc or F1–F12, and typing in CJK input methods is awkward.
 
-從 Releases 下載 `RemoGate-macos.zip`，解壓後把 `RemoGate.app` 拖到「應用程式」。目前沒有 Apple 公證，第一次開啟要在 Finder 按右鍵 →「打開」。
+RemoGate handles all three: **remember computers → diagnose → comfortable remote control**.
 
-### 自己編譯
+## Features
 
-需要 Flutter 3.50 以上。
+**Connect and diagnose**
+- 🖥 **Computer list**: every computer shows "can connect / can't connect / backup route" live; tap to connect.
+- 🩺 **Step-by-step diagnosis**: Tailscale interface → system DNS → MagicDNS → TLS certificate → host status, in plain language, with what to fix.
+- 🛟 **DNS rescue (Android)**: if the phone's DNS can't resolve the computer (Private DNS, another VPN), the app looks it up through MagicDNS itself and connects anyway, with no phone settings to change.
+- 🔁 **Direct mode fallback**: also supports TailRemote's LAN/VPN direct mode (`http://100.x.x.x:7444`).
+
+**Remote control**
+- ⌨️ **Phone key bar**: Ctrl / Alt / Win (⌃ ⌥ ⌘ for Mac hosts), Esc, Tab, arrow pad, ⋯ more keys, ⌨ typing.
+  - Tap a modifier once to apply it to the next key only; double-tap to lock it; long-press Ctrl / Win to open shortcuts.
+- ✥ **Floating arrow pad**: hold to repeat; drag it anywhere or snap it to a corner.
+- 🀄 **Typing row**: type with your phone's own input method (Chinese, Japanese, Korean…) and send; optionally press Enter after sending.
+- ⚡ **Shortcut panel**: switches automatically for Windows or Mac hosts (Alt+Tab, Win+D, Task Manager, ⌘Tab, Spotlight, screenshots…).
+- 🧰 **⋯ More keys**: F1–F12, Home / End / PgUp / PgDn, Del, Ins, PrtSc, Ctrl+Alt+Del (press and hold, to prevent accidents).
+- 🧩 **Custom macros**: save a sequence of keys, text and pauses and run it with one tap.
+- 🔊 **Media keys**: volume, mute, play / pause.
+
+**Layouts**
+- 📱 **Phone, portrait**: key bar at the bottom, remote screen as large as possible above it.
+- 🔄 **Phone, landscape**: the key bar moves into the left black bar (clear of the notch and gesture area) and the remote screen keeps its full height; while typing, only the input row is shown.
+- 📲 **Tablet**: full key bar with large buttons; on-screen keys hide automatically when a Bluetooth keyboard or keyboard case is attached.
+- 💻 **macOS**: full screen (⌃⌘F), ⌘⇧K to toggle the key bar, and capturing the remote screen to Downloads.
+- ♿ Targets WCAG 2.2 AA: touch targets of at least 48 dp, TalkBack and large text support, light/dark theme following the system.
+
+**Privacy**
+- 🔒 No tokens stored, no data collected, no servers of our own; connection history stays on the device.
+
+## Requirements
+
+| Item | Notes |
+|---|---|
+| Computer to control | TailRemote host installed and running (Windows / macOS / Linux) |
+| Tailscale | Computer and phone signed in to the same tailnet, with MagicDNS enabled |
+| Phone / Mac | Android 7.0 or later, or macOS |
+
+## Install
+
+**Android**: builds will be published on [Releases](https://github.com/Moksa1123/tailremote-app/releases). For now, build it yourself (below). You'll need to allow installing apps from unknown sources.
+
+**macOS**: Releases are coming too. The app isn't notarized yet; the first time, right-click it in Finder and choose Open.
+
+**Build from source** (Flutter 3.50 or later):
 
 ```bash
 cd app
 flutter pub get
-flutter test                 # 單元測試
-flutter build apk --release  # Android：build/app/outputs/flutter-apk/app-release.apk
-flutter build macos          # macOS（要在 Mac 上，需 Xcode）
+flutter test                 # unit tests
+flutter build apk --release  # Android: build/app/outputs/flutter-apk/app-release.apk
+flutter build macos          # macOS (on a Mac with Xcode)
 ```
 
-## 使用方式
+## Getting started
 
-1. 在被控制的電腦打開 TailRemote，複製它顯示的網址（像 `https://my-pc.example-tailnet.ts.net:7443`）。
-2. RemoGate →「新增電腦」→ 貼上。不要用 `https://100.x.x.x`，憑證只認完整名稱。
-3. 綠燈（或黃燈「DNS 救援模式」）就按「連線」；紅燈按「診斷」。
-4. 遠端畫面左下角：⋯ 選單（鍵盤列、快捷鍵、直式／橫式、重新整理）、⌨️ 開關鍵盤列。Mac 上 ⌘⇧K 也能開關鍵盤列。
+1. On the computer you want to control, open TailRemote and copy the URL it shows, e.g. `https://my-pc.example-tailnet.ts.net:7443`.
+   - You can also tap the computer in the phone's Tailscale app and copy `my-pc.example-tailnet.ts.net`. RemoGate adds `https://` and `:7443` for you.
+   - Don't use `https://100.x.x.x`: the certificate only matches the full name.
+2. RemoGate → 新增電腦 (Add computer) → paste → 加入 (Add).
+3. If it says 可以連線 (can connect), tap 連線 (Connect). If not, open it to see the diagnosis.
 
-## 電腦上的命令列工具
+## ⚠️ Tailscale settings on the phone (important)
 
-需要 Node.js 20 以上，不用安裝套件。
+When a connection fails, the cause is usually on the phone, not the computer:
+
+| Check | What to do |
+|---|---|
+| **Split tunneling** | Tailscale app → Settings → Split tunneling. If it's on, make sure **RemoGate is not excluded**; if only selected apps use Tailscale, add RemoGate. Then swipe RemoGate away from recent apps and reopen it. |
+| **Private DNS** | Android Settings → Network → Private DNS: set it to Automatic or Off. A custom DNS server stops the system from finding the computer's name (RemoGate falls back to its backup route, but your phone's browser won't load the page). |
+| **Other VPNs** | Only one VPN can run at a time; another VPN will push Tailscale off. |
+| **Is Tailscale connected?** | The Tailscale app should show Connected. |
+
+**Reading the diagnosis**
+
+| Result | Meaning | Fix |
+|---|---|---|
+| This device's Tailscale is not connected | Tailscale is off on the phone | Open the Tailscale app and connect |
+| Name not found, but Tailscale finds the computer | The phone's DNS bypasses MagicDNS | The app uses the backup route automatically; to fix it for good, turn off Private DNS / other VPNs |
+| Tailscale can't find the computer either | RemoGate's traffic isn't going through Tailscale, or the name is wrong | Check split tunneling (above), then the name |
+| The computer doesn't respond | Computer asleep, TailRemote not running, or Tailscale Serve not enabled | Wake the computer, open TailRemote |
+| Certificate problem | Wrong name, or the certificate isn't issued yet | Use the full URL TailRemote shows |
+
+## Using the remote screen
+
+| Action | Phone | Tablet / Mac |
+|---|---|---|
+| Show / hide the key bar | ⌨ on the toolbar | ⌨ on the toolbar; ⌘⇧K on a Mac |
+| Press Ctrl once | Tap Ctrl, then the next key | Same |
+| Lock Ctrl | Double-tap (tap again to unlock) | Same |
+| Type Chinese / Japanese / Korean | ⌨ at the right end of the key bar → type → send | 打字 (Type) on the key bar |
+| Arrow keys | ✥ opens the floating pad; hold to repeat | Arrow keys on the key bar |
+| Disconnect | 結束連線 (Disconnect) on the toolbar, or Back | Same |
+
+Mouse and touch (click, drag, scroll, pinch to zoom) are handled by the TailRemote viewer itself.
+
+## Command-line tools
+
+Node.js 20 or later, no packages to install.
 
 ```bash
-npm test                                         # 工具的單元測試
-npm run doctor -- my-pc.example-tailnet.ts.net   # 診斷一台主機
-npm run doctor -- --all --redact                 # 診斷所有在線機器，遮掉名稱和 IP（可投影）
-npm run check-secrets                            # commit／push 前檢查有沒有 token、真實主機名稱
+npm test                                         # tool unit tests
+npm run doctor -- my-pc.example-tailnet.ts.net   # diagnose one host
+npm run doctor -- --all --redact                 # diagnose all online machines, names and IPs hidden (safe to project)
+npm run check-secrets                            # before commit/push: look for tokens and real host names
 ```
 
-## 專案結構
+## Project layout
 
-| 路徑 | 內容 |
+| Path | Contents |
 |---|---|
-| `app/` | Flutter App（Android＋macOS） |
-| `app/lib/src/hosts.dart` | 網址解析與驗證 |
-| `app/lib/src/probe.dart`、`magicdns.dart` | 連線診斷 |
-| `app/lib/src/viewer_page.dart` | 遠端桌面（WebView）與鍵盤列、快捷鍵、直式／橫式 |
-| `app/lib/src/remote_input.dart` | 快捷鍵定義與送鍵／送文字的 JS 橋接 |
-| `tools/` | `doctor.mjs`（診斷 CLI）、`check-secrets.mjs`（機密掃描） |
-| `docs/設計.md` | 設計文件：協定研究、框架比較、WebView vs 自己實作、架構、安全性、授權 |
+| `app/` | Flutter app (Android + macOS) |
+| `app/lib/src/hosts.dart` | URL parsing and validation |
+| `app/lib/src/probe.dart`, `magicdns.dart`, `dns_rescue.dart` | Diagnosis and DNS rescue |
+| `app/lib/src/ui/viewer_shell.dart` | Remote screen shell: portrait / landscape layouts, toolbar |
+| `app/lib/src/ui/key_pill.dart`, `key_bar.dart` | Phone key bar, arrow pad, typing row; tablet key bar |
+| `app/lib/src/remote_input.dart` | Shortcut definitions and the JS bridge that sends keys and text |
+| `tools/` | `doctor.mjs` (diagnosis CLI), `check-secrets.mjs` (secret scan) |
+| `docs/設計.md` | Design notes (Chinese): protocol research, framework comparison, architecture, security, licensing |
 
-## 授權
+## License
 
-[GNU AGPL-3.0](LICENSE)（AGPL-3.0-only）。散布修改版時要用相同授權並提供原始碼。第三方元件見 [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)。
+[GNU AGPL-3.0](LICENSE) (AGPL-3.0-only). If you distribute a modified version, it must use the same license and include the source. Third-party components: [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
 
-App 圖示使用的 moksa 標誌（`app/assets/icon/` 與各平台圖示檔）是商標，不在 AGPL 授權範圍內；散布修改版請換成你自己的圖示。
-
----
-
-## English
-
-**RemoGate** is an unofficial native companion app (Android & macOS, built with Flutter) for [TailRemote](https://tailremote.com), the open-source browser remote desktop over Tailscale. It stores your hosts' full MagicDNS URLs, runs step-by-step diagnostics (Tailscale interface → system DNS → direct MagicDNS query → TLS with SNI → host status) that can tell "host is fine, this device's DNS bypasses MagicDNS" apart from other failures, and opens the host's own viewer inside an in-app WebView. On top of the viewer it adds native controls: a key bar with sticky/lockable modifiers, arrows, F1–F12, an IME-friendly text box (Chinese input), OS-aware shortcut panels (Alt+Tab, Ctrl+Alt+Del, ⌘Tab, Spotlight…), orientation lock, and tablet/wide-window layouts. It supports TailRemote's LAN/VPN direct mode as a DNS-free fallback, never stores tokens, and has no servers of its own. Not affiliated with TailRemote or Tailscale Inc. Licensed under AGPL-3.0-only.
+The moksa logo used for the app icon (`app/assets/icon/` and the platform icon files) is a trademark and is not covered by the AGPL; please replace it with your own icon when distributing a modified version.
