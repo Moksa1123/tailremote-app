@@ -1,0 +1,32 @@
+{
+  "@@locale": "zh",
+  "appTitle": "RemoGate 遙控門",
+  "@appTitle": {"description": "App 名稱"},
+
+  "navComputers": "我的電腦",
+  "navHelp": "求助",
+  "navSettings": "設定",
+
+  "actionConnect": "連線",
+  "actionEndConnection": "結束連線",
+  "actionDiagnose": "診斷",
+  "actionRetry": "重試",
+  "actionSeeReason": "看原因",
+  "actionRefresh": "重新整理",
+  "actionAddComputer": "新增電腦",
+  "actionGotIt": "知道了",
+  "actionCancel": "取消",
+  "actionSave": "儲存",
+  "actionDelete": "刪除",
+
+  "statusReady": "可以連線",
+  "statusReadyLatency": "可以連線・{ms} 毫秒",
+  "@statusReadyLatency": {"placeholders": {"ms": {"type": "int"}}},
+  "statusReadyFallback": "可以連線（備用路線）",
+  "statusUnreachable": "連不上・點看原因",
+  "statusChecking": "檢查中",
+  "statusUnchecked": "還沒檢查",
+  "fallbackRouteExplain": "這台裝置的 DNS 查不到電腦名稱，App 改用 MagicDNS 找到它。",
+
+  "shortcutsTitle": "快捷鍵"
+}

@@ -7,15 +7,20 @@ import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'l10n/app_localizations.dart';
 import 'src/checklist.dart';
 import 'src/hosts.dart';
 import 'src/probe.dart';
 import 'src/store.dart';
 import 'src/theme.dart';
+import 'src/ui/app_theme.dart';
 import 'src/viewer_page.dart';
 
 const appVersion = '0.3.0';
 const sourceUrl = 'https://github.com/Moksa1123/tailremote-app';
+
+/// 介面語言固定為台灣正體中文（§2.2）。
+const appLocale = Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant', countryCode: 'TW');
 
 void main() => runApp(const RemoGateApp());
 
@@ -25,11 +30,14 @@ class RemoGateApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'RemoGate',
+      onGenerateTitle: (context) => L10n.of(context).appTitle,
       debugShowCheckedModeBanner: false,
+      locale: appLocale,
+      supportedLocales: const [appLocale],
+      localizationsDelegates: L10n.localizationsDelegates,
       themeMode: ThemeMode.system,
-      theme: buildTheme(Brightness.light),
-      darkTheme: buildTheme(Brightness.dark),
+      theme: buildAppTheme(Brightness.light),
+      darkTheme: buildAppTheme(Brightness.dark),
       home: const HomePage(),
     );
   }
