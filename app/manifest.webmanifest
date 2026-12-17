@@ -1,0 +1,14 @@
+{
+  "name": "RemoGate 遙控門",
+  "short_name": "RemoGate",
+  "description": "TailRemote 的非官方連線小幫手：記住主機、檢查連線、工作坊 QR code。",
+  "lang": "zh-Hant-TW",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

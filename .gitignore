@@ -1,0 +1,27 @@
+# 相依套件與建置輸出
+node_modules/
+dist/
+build/
+*.log
+
+# 本機設定與機密：絕不 commit
+.env
+.env.*
+*.pem
+*.key
+*.p12
+secrets/
+# 匯出的主機清單含真實 tailnet 名稱
+remogate-hosts*.json
+hosts.local.json
+doctor-report*.txt
+
+# 編輯器與系統檔
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.claude/settings.local.json
+
+# 瀏覽器測試暫存（截圖可能含真實主機名稱）
+.playwright-mcp/

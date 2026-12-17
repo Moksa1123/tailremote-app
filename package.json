@@ -1,0 +1,17 @@
+{
+  "name": "remogate",
+  "version": "0.1.0",
+  "private": true,
+  "description": "TailRemote 的非官方連線小幫手（PWA）＋連線診斷工具",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test \"tests/**/*.test.mjs\"",
+    "doctor": "node tools/doctor.mjs",
+    "check-secrets": "node tools/check-secrets.mjs"
+  }
+}

@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="referrer" content="no-referrer" />
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; img-src 'self' https: data: http://*:7444; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'" />
+  <title>RemoGate 遙控門（暫定名）</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="top">
+    <h1><img src="icon.svg" alt="" width="28" height="28" /> RemoGate <small>遙控門（暫定名）</small></h1>
+    <nav>
+      <button data-view="hosts" class="tab active">我的電腦</button>
+      <button data-view="help" class="tab">連不上？</button>
+      <button data-view="workshop" class="tab">工作坊</button>
+      <button data-view="about" class="tab">說明</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- 主機清單 -->
+    <section id="view-hosts" class="view">
+      <form id="addForm" class="card" autocomplete="off">
+        <h2>新增要控制的電腦</h2>
+        <label>名稱（自己看得懂就好）
+          <input id="addName" maxlength="40" placeholder="例如：家裡的桌機" />
+        </label>
+        <label>MagicDNS 完整名稱或網址
+          <input id="addHost" required inputmode="url" spellcheck="false" autocapitalize="off"
+                 placeholder="my-pc.example-tailnet.ts.net" />
+        </label>
+        <p class="hint">在被控制的電腦上打開 TailRemote，複製它顯示的 https 網址貼上即可。https 不能用 100.x.x.x 這種 IP。<br />
+          手機查不到名稱時的備案：主機開「LAN / VPN 直連」後，輸入 <code>http://100.x.x.x:7444</code>（token 不要貼進來，開啟時在主機畫面輸入）。</p>
+        <p id="addMsg" class="msg" role="status"></p>
+        <button type="submit" class="primary">加入清單</button>
+      </form>
+
+      <div id="hostList" class="list" aria-live="polite"></div>
+      <p id="emptyHint" class="hint center">清單是空的，先在上面加一台電腦。</p>
+
+      <div class="card row">
+        <button id="checkAll">全部檢查</button>
+        <button id="exportBtn">匯出清單</button>
+        <label class="filebtn">匯入清單<input id="importFile" type="file" accept="application/json,.json" hidden /></label>
+      </div>
+    </section>
+
+    <!-- 診斷 -->
+    <section id="view-help" class="view" hidden>
+      <div class="card">
+        <h2>連不上的時候，照順序檢查</h2>
+        <p class="hint">偵測到你的裝置：<b id="platformLabel"></b>。步驟已依這台裝置排好。</p>
+        <ol id="checklist" class="checklist"></ol>
+      </div>
+    </section>
+
+    <!-- 工作坊 -->
+    <section id="view-workshop" class="view" hidden>
+      <div class="card">
+        <h2>上台前 30 分鐘檢查</h2>
+        <ol class="checklist" id="preflight">
+          <li><b>被控制的電腦</b><p>插電、關閉自動睡眠、TailRemote 開著；Mac 要有「螢幕錄製」和「輔助使用」權限。</p></li>
+          <li><b>在示範用的電腦上跑 doctor</b><p><code>node tools/doctor.mjs --all</code>，每台都要「全部通過」。</p></li>
+          <li><b>示範手機</b><p>Tailscale 開著且 Connected、私人 DNS 關閉、Chrome 安全 DNS 關閉；在這個 App 每台都按「檢查」是綠燈。</p></li>
+          <li><b>備案</b><p>手機還是不行：主機開直連模式，改連 http://100.x.x.x:7444；再不行就用筆電示範。</p></li>
+          <li><b>隱私</b><p>投影前關掉通知、收起有私人資料的視窗；QR code 只給自己的手機掃，tailnet 外的人掃了也連不上。</p></li>
+        </ol>
+        <div class="row">
+          <button id="printCards" class="primary">列印所有主機的 QR 卡</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 說明 -->
+    <section id="view-about" class="view" hidden>
+      <div class="card prose">
+        <h2>這是什麼</h2>
+        <p>RemoGate 是 <a href="https://tailremote.com" target="_blank" rel="noopener noreferrer">TailRemote</a> 的非官方「連線小幫手」。它幫你記住家裡每台電腦的 MagicDNS 完整名稱、檢查現在連不連得到、連不上時告訴你該檢查什麼，然後用瀏覽器打開 TailRemote 主機自己的操作畫面。</p>
+        <p>遠端桌面的畫面、鍵盤、滑鼠都由 TailRemote 主機處理；RemoGate 不經手你的畫面，也不需要任何帳號或 token。</p>
+        <h2>隱私</h2>
+        <p>主機清單只存在這台裝置的瀏覽器（localStorage），不會上傳到任何地方。</p>
+        <h2>商標</h2>
+        <p>TailRemote 是 Lewis Orton 的專案；Tailscale 是 Tailscale Inc. 的商標。本專案與兩者皆無關聯。</p>
+        <p class="hint">版本 <span id="appVersion"></span></p>
+      </div>
+    </section>
+  </main>
+
+  <!-- 工作坊模式：大 QR code -->
+  <dialog id="qrDialog">
+    <div class="qrwrap">
+      <h2 id="qrTitle"></h2>
+      <div id="qrBox" class="qrbox"></div>
+      <p id="qrUrl" class="qrurl"></p>
+      <ol class="qrsteps">
+        <li>手機先打開 Tailscale，登入同一個 tailnet</li>
+        <li>用相機掃上面的 QR code</li>
+        <li>連不上？打開 RemoGate 的「連不上？」頁照著檢查</li>
+      </ol>
+      <div class="row center-row">
+        <button id="qrPrint">列印</button>
+        <button id="qrClose" class="primary">關閉</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="printArea" class="print-only"></div>
+
+  <template id="hostTpl">
+    <article class="card host">
+      <div class="hosthead">
+        <span class="dot" data-state="unknown" aria-hidden="true"></span>
+        <div class="hostinfo">
+          <h3 class="hname"></h3>
+          <span class="badge hmode"></span>
+          <code class="haddr"></code>
+          <p class="hstatus">尚未檢查</p>
+        </div>
+      </div>
+      <div class="row">
+        <button class="primary act-open">開啟遠端桌面</button>
+        <button class="act-check">檢查</button>
+        <button class="act-qr">QR（工作坊）</button>
+        <button class="danger act-del">刪除</button>
+      </div>
+    </article>
+  </template>
+
+  <script src="vendor/qrcode.js"></script>
+  <script type="module" src="main.js"></script>
+</body>
+</html>
