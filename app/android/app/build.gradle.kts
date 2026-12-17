@@ -47,3 +47,8 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // DNS 救援模式用的 WebView ProxyController（版本與 webview_flutter_android 相同）
+    implementation("androidx.webkit:webkit:1.15.0")
+}

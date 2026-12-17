@@ -4,7 +4,8 @@
 //
 // 這是整頁載入（不是 iframe），所以主機的 X-Frame-Options 和同源檢查都照常通過；
 // 檢視器的程式碼是主機執行時送來的，App 沒有內含或修改它。
-import 'dart:io' show Platform;
+import 'dart:convert' show base64Decode;
+import 'dart:io' show File, Platform;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -14,8 +15,11 @@ import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 import 'package:webview_flutter_wkwebview/webview_flutter_wkwebview.dart';
 
+import 'dns_rescue.dart';
 import 'hosts.dart';
+import 'macro_page.dart';
 import 'remote_input.dart';
+import 'store.dart';
 
 enum OrientationLock { auto, portrait, landscape }
 
@@ -43,6 +47,11 @@ class _ViewerPageState extends State<ViewerPage> {
   final Set<Mod> _latched = {};
   final Set<Mod> _locked = {};
   OrientationLock _orientation = OrientationLock.auto;
+  DnsRescueProxy? _rescue;
+  final _openedAt = DateTime.now();
+  List<Macro> _macros = [];
+  bool _macroRunning = false;
+  static const _window = MethodChannel('remogate/window');
 
   bool get _isMobile => Platform.isAndroid || Platform.isIOS;
 
@@ -64,11 +73,18 @@ class _ViewerPageState extends State<ViewerPage> {
 
     controller
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..addJavaScriptChannel('RemoGatePlatform', onMessageReceived: (m) {
+        if (mounted && widget.hostPlatform == null && m.message.isNotEmpty) setState(() => _os = hostOsFrom(m.message));
+      })
       ..setBackgroundColor(const Color(0xff000000))
       ..setNavigationDelegate(NavigationDelegate(
         onProgress: (p) => setState(() => _progress = p),
         onPageStarted: (_) => setState(() => _error = null),
-        onPageFinished: (_) => controller.runJavaScript(bridgeJs).catchError((_) {}),
+        onPageFinished: (_) {
+          controller.runJavaScript(bridgeJs).catchError((_) {});
+          // 診斷沒拿到主機作業系統（例如 DNS 救援模式）時，從同源的 /api/status 補讀。
+          if (widget.hostPlatform == null) controller.runJavaScript(platformJs).catchError((_) {});
+        },
         onWebResourceError: (err) {
           if (err.isForMainFrame == false) return;
           setState(() => _error = '${err.errorCode} ${err.description}');
@@ -94,12 +110,44 @@ class _ViewerPageState extends State<ViewerPage> {
     if (platform is WebKitWebViewController && kDebugMode) {
       platform.setInspectable(true);
     }
-    controller.loadRequest(origin);
     _controller = controller;
+    _load(origin);
+    _reloadMacros();
+  }
+
+  /// Android 上若系統 DNS 查不到、MagicDNS 查得到，先開 DNS 救援代理再載入。
+  Future<void> _load(Uri origin) async {
+    if (Platform.isAndroid && !widget.entry.isDirect) {
+      final addr = await DnsRescueProxy.needed(widget.entry.host);
+      if (addr != null) {
+        final proxy = DnsRescueProxy(host: widget.entry.host, port: widget.entry.port, target: addr);
+        if (await proxy.start()) {
+          _rescue = proxy;
+          if (mounted) {
+            setState(() {});
+            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+              content: Text('DNS 救援模式：這台手機的 DNS 查不到主機，App 改用 MagicDNS 直接連線（只影響 RemoGate）。'),
+              duration: Duration(seconds: 4),
+            ));
+          }
+        } else {
+          await proxy.stop();
+        }
+      }
+    }
+    if (mounted) await _controller.loadRequest(origin);
   }
 
   @override
   void dispose() {
+    HistoryStore().add(ConnectionRecord(
+      hostId: widget.entry.id,
+      name: widget.entry.name,
+      at: _openedAt,
+      seconds: DateTime.now().difference(_openedAt).inSeconds,
+      rescue: _rescue != null,
+    ));
+    _rescue?.stop();
     if (_isMobile) {
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
       SystemChrome.setPreferredOrientations(const []);
@@ -156,6 +204,59 @@ class _ViewerPageState extends State<ViewerPage> {
     final t = data?.text ?? '';
     if (t.isEmpty) return;
     await _run(textJsCall(t));
+  }
+
+  Future<void> _reloadMacros() async {
+    final l = await MacroStore().load();
+    if (mounted) setState(() => _macros = l);
+  }
+
+  Future<void> _runMacro(Macro m) async {
+    if (_macroRunning) return;
+    final p = parseMacro(m.script);
+    if (p.error != null) return;
+    setState(() => _macroRunning = true);
+    try {
+      for (final step in p.steps) {
+        if (!mounted) return;
+        final ok = switch (step) {
+          ComboStep(:final combo) => await _run(combo.toJsCall()),
+          TextStep(:final text) => await _run(textJsCall(text)),
+          WaitStep(:final ms) => await Future.delayed(Duration(milliseconds: ms), () => true),
+        };
+        if (!ok) return;
+        await Future.delayed(const Duration(milliseconds: 40));
+      }
+    } finally {
+      if (mounted) setState(() => _macroRunning = false);
+    }
+  }
+
+  Future<void> _toggleFullScreen() async {
+    try {
+      await _window.invokeMethod('toggleFullScreen');
+    } catch (_) {}
+  }
+
+  /// 擷取遠端畫面目前的畫格，存到「下載」資料夾（macOS）。
+  Future<void> _screenshot() async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final r = await _controller.runJavaScriptReturningResult(captureJs);
+      var b64 = r.toString();
+      if (b64.startsWith('"') && b64.endsWith('"')) b64 = b64.substring(1, b64.length - 1);
+      if (b64.isEmpty || b64 == 'null') {
+        messenger.showSnackBar(const SnackBar(content: Text('還沒有遠端畫面可以截')));
+        return;
+      }
+      final home = Platform.environment['HOME'] ?? '';
+      final ts = DateTime.now().toIso8601String().replaceAll(RegExp(r'[:.]'), '-').substring(0, 19);
+      final f = File('$home/Downloads/RemoGate-$ts.png');
+      await f.writeAsBytes(base64Decode(b64));
+      messenger.showSnackBar(SnackBar(content: Text('已存到「下載」：RemoGate-$ts.png')));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('截圖失敗：$e')));
+    }
   }
 
   void _toggleMod(Mod m) {
@@ -224,6 +325,39 @@ class _ViewerPageState extends State<ViewerPage> {
                     },
                   ),
               ]),
+              const SizedBox(height: 16),
+              Text('媒體', style: Theme.of(ctx).textTheme.titleSmall),
+              const SizedBox(height: 8),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final s in mediaShortcuts)
+                  ActionChip(label: Text(s.label), onPressed: () => _sendCombo(s.combo)),
+              ]),
+              const SizedBox(height: 16),
+              Row(children: [
+                Text('我的巨集', style: Theme.of(ctx).textTheme.titleSmall),
+                const Spacer(),
+                TextButton.icon(
+                  icon: const Icon(Icons.edit, size: 18),
+                  label: const Text('管理'),
+                  onPressed: () async {
+                    Navigator.pop(ctx);
+                    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MacroPage()));
+                    await _reloadMacros();
+                  },
+                ),
+              ]),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                if (_macros.isEmpty) const Text('還沒有巨集，按「管理」新增。'),
+                for (final m in _macros)
+                  ActionChip(
+                    avatar: const Icon(Icons.playlist_play, size: 18),
+                    label: Text(m.name),
+                    onPressed: () {
+                      Navigator.pop(ctx);
+                      _runMacro(m);
+                    },
+                  ),
+              ]),
               const SizedBox(height: 12),
               ListTile(
                 contentPadding: EdgeInsets.zero,
@@ -288,6 +422,15 @@ class _ViewerPageState extends State<ViewerPage> {
                   ),
                 ]),
               ),
+            if (Platform.isMacOS) ...[
+              ListTile(leading: const Icon(Icons.fullscreen), title: const Text('全螢幕（⌃⌘F）'), onTap: () => Navigator.pop(ctx, 'fullscreen')),
+              ListTile(
+                leading: const Icon(Icons.photo_camera_outlined),
+                title: const Text('擷取遠端畫面'),
+                subtitle: const Text('原始解析度，存到「下載」'),
+                onTap: () => Navigator.pop(ctx, 'screenshot'),
+              ),
+            ],
             ListTile(leading: const Icon(Icons.refresh), title: const Text('重新整理'), onTap: () => Navigator.pop(ctx, 'reload')),
             ListTile(leading: const Icon(Icons.open_in_browser), title: const Text('改用瀏覽器開'), onTap: () => Navigator.pop(ctx, 'browser')),
             ListTile(leading: const Icon(Icons.close), title: const Text('關閉遠端桌面'), onTap: () => Navigator.pop(ctx, 'close')),
@@ -307,6 +450,10 @@ class _ViewerPageState extends State<ViewerPage> {
         setState(() => _showKeys = false);
       case 'shortcuts':
         await _shortcutSheet();
+      case 'fullscreen':
+        await _toggleFullScreen();
+      case 'screenshot':
+        await _screenshot();
       case 'reload':
         _controller.reload();
       case 'browser':
@@ -440,6 +587,7 @@ class _ViewerPageState extends State<ViewerPage> {
         // macOS：Cmd+Shift+K 開關鍵盤列（Cmd 本身的組合會送給遠端）。
         bindings: {
           const SingleActivator(LogicalKeyboardKey.keyK, meta: true, shift: true): () => setState(() => _showKeys = !_showKeys),
+          const SingleActivator(LogicalKeyboardKey.keyF, meta: true, control: true): _toggleFullScreen,
         },
         child: Scaffold(
           backgroundColor: Colors.black,
@@ -449,6 +597,8 @@ class _ViewerPageState extends State<ViewerPage> {
               child: Stack(children: [
                 Positioned.fill(child: WebViewWidget(controller: _controller)),
                 if (_progress < 100) LinearProgressIndicator(value: _progress / 100),
+                if (_macroRunning)
+                  const Positioned(top: 8, right: 8, child: Chip(avatar: Icon(Icons.playlist_play), label: Text('巨集執行中…'))),
                 if (_error != null) _errorCard(context),
                 Positioned(
                   left: 8,

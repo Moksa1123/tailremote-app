@@ -13,7 +13,7 @@ import 'src/probe.dart';
 import 'src/store.dart';
 import 'src/viewer_page.dart';
 
-const appVersion = '0.2.0';
+const appVersion = '0.3.0';
 const sourceUrl = 'https://github.com/Moksa1123/tailremote-app';
 
 void main() => runApp(const RemoGateApp());
@@ -42,6 +42,8 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   final _store = HostStore();
+  final _historyStore = HistoryStore();
+  List<ConnectionRecord> _history = [];
   List<HostEntry> _hosts = [];
   final Map<String, ProbeReport?> _reports = {};
   final Set<String> _checking = {};
@@ -58,6 +60,12 @@ class _HomePageState extends State<HomePage> {
       });
       _checkAll();
     });
+    _loadHistory();
+  }
+
+  Future<void> _loadHistory() async {
+    final h = await _historyStore.load();
+    if (mounted) setState(() => _history = h);
   }
 
   Future<void> _check(HostEntry e) async {
@@ -106,9 +114,50 @@ class _HomePageState extends State<HomePage> {
     await _save();
   }
 
-  void _open(HostEntry e) => Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) => ViewerPage(entry: e, hostPlatform: _reports[e.id]?.summary?.platform),
-      ));
+  Future<void> _open(HostEntry e) async {
+    await Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => ViewerPage(entry: e, hostPlatform: _reports[e.id]?.summary?.platform),
+    ));
+    // ViewerPage 關掉時才寫紀錄，稍等一下再讀。
+    await Future.delayed(const Duration(milliseconds: 300));
+    await _loadHistory();
+  }
+
+  void _showHistory() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.6,
+        builder: (ctx, scroll) => ListView(controller: scroll, padding: const EdgeInsets.all(16), children: [
+          Row(children: [
+            Text('連線紀錄', style: Theme.of(ctx).textTheme.titleLarge),
+            const Spacer(),
+            if (_history.isNotEmpty)
+              TextButton(
+                onPressed: () async {
+                  await _historyStore.clear();
+                  await _loadHistory();
+                  if (ctx.mounted) Navigator.pop(ctx);
+                },
+                child: const Text('清除'),
+              ),
+          ]),
+          const Text('只存在這台裝置，最多 $historyLimit 筆。'),
+          const SizedBox(height: 8),
+          if (_history.isEmpty) const Padding(padding: EdgeInsets.all(24), child: Text('還沒有紀錄。', textAlign: TextAlign.center)),
+          for (final r in _history)
+            ListTile(
+              leading: Icon(r.rescue ? Icons.health_and_safety_outlined : Icons.desktop_windows),
+              title: Text(r.name),
+              subtitle: Text('${formatWhen(r.at)}・${formatDuration(r.seconds)}${r.rescue ? '・DNS 救援模式' : ''}'),
+            ),
+        ]),
+      ),
+    );
+  }
 
   void _showReport(HostEntry e) {
     final r = _reports[e.id];
@@ -174,6 +223,7 @@ class _HomePageState extends State<HomePage> {
       appBar: AppBar(
         title: const Text('RemoGate 遙控門'),
         actions: [
+          if (_tab == 0) IconButton(tooltip: '連線紀錄', onPressed: _showHistory, icon: const Icon(Icons.history)),
           if (_tab == 0) IconButton(tooltip: '全部重新檢查', onPressed: _checkAll, icon: const Icon(Icons.refresh)),
         ],
       ),
@@ -217,6 +267,7 @@ class _HomePageState extends State<HomePage> {
           entry: e,
           report: _reports[e.id],
           checking: _checking.contains(e.id),
+          lastConnected: _history.where((r) => r.hostId == e.id).firstOrNull?.at,
           onOpen: () => _open(e),
           onDiagnose: () => _showReport(e),
           onQr: () => _showQr(e),
@@ -247,6 +298,7 @@ class HostCard extends StatelessWidget {
     required this.entry,
     required this.report,
     required this.checking,
+    this.lastConnected,
     required this.onOpen,
     required this.onDiagnose,
     required this.onQr,
@@ -255,6 +307,7 @@ class HostCard extends StatelessWidget {
   final HostEntry entry;
   final ProbeReport? report;
   final bool checking;
+  final DateTime? lastConnected;
   final VoidCallback onOpen, onDiagnose, onQr, onDelete;
 
   @override
@@ -300,6 +353,7 @@ class HostCard extends StatelessWidget {
               ].join('・'),
               style: Theme.of(context).textTheme.bodySmall,
             ),
+          if (lastConnected != null) Text('上次連線：${formatWhen(lastConnected!)}', style: Theme.of(context).textTheme.bodySmall),
           const SizedBox(height: 8),
           Wrap(spacing: 8, runSpacing: 4, children: [
             FilledButton.icon(onPressed: onOpen, icon: const Icon(Icons.desktop_windows), label: const Text('開啟遠端桌面')),
@@ -494,4 +548,23 @@ class AboutPage extends StatelessWidget {
           style: TextStyle(fontSize: 12)),
     ]);
   }
+}
+
+String formatWhen(DateTime t) {
+  final now = DateTime.now();
+  final d = now.difference(t);
+  String two(int n) => n.toString().padLeft(2, '0');
+  final hm = '${two(t.hour)}:${two(t.minute)}';
+  if (d.inMinutes < 1) return '剛剛';
+  if (d.inHours < 1) return '${d.inMinutes} 分鐘前';
+  if (t.year == now.year && t.month == now.month && t.day == now.day) return '今天 $hm';
+  final y = now.subtract(const Duration(days: 1));
+  if (t.year == y.year && t.month == y.month && t.day == y.day) return '昨天 $hm';
+  return '${t.month}/${t.day} $hm';
+}
+
+String formatDuration(int seconds) {
+  if (seconds < 60) return '$seconds 秒';
+  if (seconds < 3600) return '${seconds ~/ 60} 分鐘';
+  return '${seconds ~/ 3600} 小時 ${(seconds % 3600) ~/ 60} 分';
 }

@@ -135,7 +135,13 @@ Future<void> _probeTailscale(ProbeReport r, bool tsUp) async {
 
   if (sysAddr == null) {
     r.steps.add(const ProbeStep(CheckState.info, '主機本身是好的', '用 MagicDNS 的位址連得上而且憑證正確，只差這台裝置的 DNS。'));
-    r.verdict = '主機正常，是這台裝置的 DNS 設定把 MagicDNS 繞過了。Android 請關「私人 DNS」、關其他 VPN；之後再試。也可以改用直連模式。';
+    if (Platform.isAndroid) {
+      r.reachable = true; // App 內有 DNS 救援模式，可以直接開
+      r.steps.add(const ProbeStep(CheckState.ok, 'App 可以用「DNS 救援模式」連線', '按「開啟遠端桌面」時 App 會自己用 MagicDNS 找主機，不必改手機設定。'));
+      r.verdict = '可以連（DNS 救援模式）。這台裝置的 DNS 把 MagicDNS 繞過了——App 內沒關係，但手機瀏覽器會打不開；要根治請關「私人 DNS」或其他 VPN。';
+    } else {
+      r.verdict = '主機正常，是這台裝置的 DNS 設定把 MagicDNS 繞過了。請關掉其他 VPN／DNS 軟體後再試，或改用直連模式。';
+    }
     return;
   }
 

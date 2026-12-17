@@ -91,6 +91,164 @@ List<Shortcut> shortcutsFor(HostOs os) {
   };
 }
 
+/// 媒體鍵（三種主機都支援）。
+const List<Shortcut> mediaShortcuts = [
+  Shortcut('音量 −', KeyCombo('AudioVolumeDown')),
+  Shortcut('音量 +', KeyCombo('AudioVolumeUp')),
+  Shortcut('靜音', KeyCombo('AudioVolumeMute')),
+  Shortcut('播放／暫停', KeyCombo('MediaPlayPause')),
+];
+
+// ---------- 巨集 ----------
+// 一行一個動作：
+//   Ctrl+Shift+T      按鍵組合（修飾鍵：Ctrl、Alt/Option、Shift、Win/Cmd/Meta/Super）
+//   text: 你好        打一段文字
+//   wait: 500         等 500 毫秒（上限 10 秒）
+//   # 註解            略過
+
+sealed class MacroStep {
+  const MacroStep();
+}
+
+class ComboStep extends MacroStep {
+  const ComboStep(this.combo);
+  final KeyCombo combo;
+}
+
+class TextStep extends MacroStep {
+  const TextStep(this.text);
+  final String text;
+}
+
+class WaitStep extends MacroStep {
+  const WaitStep(this.ms);
+  final int ms;
+}
+
+class Macro {
+  const Macro(this.name, this.script);
+  final String name;
+  final String script;
+
+  Map<String, String> toJson() => {'name': name, 'script': script};
+  static Macro? fromJson(Object? raw) {
+    if (raw is! Map) return null;
+    final name = '${raw['name'] ?? ''}'.trim();
+    final script = '${raw['script'] ?? ''}';
+    if (name.isEmpty || parseMacro(script).error != null) return null;
+    return Macro(name.length > 30 ? name.substring(0, 30) : name, script);
+  }
+}
+
+const _modNames = {
+  'ctrl': Mod.ctrl, 'control': Mod.ctrl, '⌃': Mod.ctrl,
+  'alt': Mod.alt, 'option': Mod.alt, 'opt': Mod.alt, '⌥': Mod.alt,
+  'shift': Mod.shift, '⇧': Mod.shift,
+  'win': Mod.meta, 'cmd': Mod.meta, 'command': Mod.meta, 'meta': Mod.meta, 'super': Mod.meta, '⌘': Mod.meta,
+};
+
+const _keyNames = {
+  'esc': 'Escape', 'escape': 'Escape', 'tab': 'Tab', 'enter': 'Enter', 'return': 'Enter', 'space': 'Space',
+  'backspace': 'Backspace', 'delete': 'Delete', 'del': 'Delete', 'insert': 'Insert', 'ins': 'Insert',
+  'home': 'Home', 'end': 'End', 'pageup': 'PageUp', 'pgup': 'PageUp', 'pagedown': 'PageDown', 'pgdn': 'PageDown',
+  'up': 'ArrowUp', 'down': 'ArrowDown', 'left': 'ArrowLeft', 'right': 'ArrowRight',
+  '↑': 'ArrowUp', '↓': 'ArrowDown', '←': 'ArrowLeft', '→': 'ArrowRight',
+  'printscreen': 'PrintScreen', 'prtsc': 'PrintScreen',
+  'volumeup': 'AudioVolumeUp', 'volumedown': 'AudioVolumeDown', 'mute': 'AudioVolumeMute', 'playpause': 'MediaPlayPause',
+  '-': 'Minus', '=': 'Equal', ',': 'Comma', '.': 'Period', '/': 'Slash', ';': 'Semicolon', "'": 'Quote',
+  '[': 'BracketLeft', ']': 'BracketRight', '\\': 'Backslash', '`': 'Backquote',
+};
+
+/// 解析「Ctrl+Shift+T」這種寫法。單獨的修飾鍵（例如 Win）也可以。
+KeyCombo? parseCombo(String text) {
+  final parts = text.split('+').map((p) => p.trim()).where((p) => p.isNotEmpty).toList();
+  if (text.trim().endsWith('++')) parts.add('+'); // 不支援「+」本身
+  if (parts.isEmpty) return null;
+  final mods = <Mod>[];
+  for (final p in parts.take(parts.length - 1)) {
+    final m = _modNames[p.toLowerCase()];
+    if (m == null || mods.contains(m)) return null;
+    mods.add(m);
+  }
+  final last = parts.last;
+  final lower = last.toLowerCase();
+  String? code;
+  if (RegExp(r'^[a-z]$', caseSensitive: false).hasMatch(last)) {
+    code = 'Key${last.toUpperCase()}';
+  } else if (RegExp(r'^\d$').hasMatch(last)) {
+    code = 'Digit$last';
+  } else if (RegExp(r'^f([1-9]|1[0-9]|2[0-4])$', caseSensitive: false).hasMatch(last)) {
+    code = last.toUpperCase();
+  } else if (_keyNames.containsKey(lower)) {
+    code = _keyNames[lower];
+  } else if (_modNames.containsKey(lower) && mods.isEmpty) {
+    code = const {Mod.ctrl: 'ControlLeft', Mod.alt: 'AltLeft', Mod.shift: 'ShiftLeft', Mod.meta: 'MetaLeft'}[_modNames[lower]];
+  } else if (!_modNames.containsKey(lower) && RegExp(r'^[A-Z][A-Za-z0-9]+$').hasMatch(last)) {
+    code = last; // 直接寫 DOM code，例如 NumpadEnter
+  }
+  if (code == null) return null;
+  return KeyCombo(code, mods);
+}
+
+class MacroParse {
+  const MacroParse(this.steps, [this.error]);
+  final List<MacroStep> steps;
+  final String? error;
+}
+
+MacroParse parseMacro(String script) {
+  final steps = <MacroStep>[];
+  final lines = script.split(RegExp(r'\r?\n'));
+  for (var i = 0; i < lines.length; i++) {
+    final line = lines[i].trim();
+    if (line.isEmpty || line.startsWith('#')) continue;
+    final lower = line.toLowerCase();
+    if (lower.startsWith('text:')) {
+      final t = line.substring(5).trimLeft();
+      if (t.isEmpty) return MacroParse(const [], '第 ${i + 1} 行：text: 後面沒有文字');
+      steps.add(TextStep(t));
+    } else if (lower.startsWith('wait:')) {
+      final ms = int.tryParse(line.substring(5).trim());
+      if (ms == null || ms < 0 || ms > 10000) return MacroParse(const [], '第 ${i + 1} 行：wait 要是 0–10000 毫秒');
+      steps.add(WaitStep(ms));
+    } else {
+      final c = parseCombo(line);
+      if (c == null) return MacroParse(const [], '第 ${i + 1} 行：看不懂「$line」');
+      steps.add(ComboStep(c));
+    }
+  }
+  if (steps.isEmpty) return const MacroParse([], '巨集是空的');
+  if (steps.length > 100) return const MacroParse([], '巨集最多 100 個動作');
+  return MacroParse(steps);
+}
+
+/// 範例巨集（第一次使用時預設放進清單）。
+const List<Macro> sampleMacros = [
+  Macro('開記事本（Windows）', 'Win+R\nwait: 400\ntext: notepad\nEnter'),
+  Macro('開終端機（Mac）', 'Cmd+Space\nwait: 400\ntext: Terminal\nwait: 300\nEnter'),
+  Macro('複製並貼到下一欄', 'Ctrl+C\nTab\nCtrl+V'),
+];
+
+/// 從主機頁面（同源）讀 /api/status 的 platform，透過 RemoGatePlatform channel 回傳給 App。
+const String platformJs = r'''
+fetch('/api/status', {credentials: 'same-origin'})
+  .then(function (r) { return r.json(); })
+  .then(function (d) { if (window.RemoGatePlatform) RemoGatePlatform.postMessage(String(d.platform || '')); })
+  .catch(function () {});
+''';
+
+/// 擷取遠端畫面：把 TailRemote 的 <video> 目前的畫格畫到 canvas，回傳 PNG 的 base64（沒有畫面回空字串）。
+const String captureJs = r'''
+(function () {
+  var v = document.querySelector('#stage video') || document.querySelector('video');
+  if (!v || !v.videoWidth) return '';
+  var c = document.createElement('canvas');
+  c.width = v.videoWidth; c.height = v.videoHeight;
+  c.getContext('2d').drawImage(v, 0, 0);
+  return c.toDataURL('image/png').split(',')[1] || '';
+})();
+''';
+
 /// 特殊鍵列（手機軟體鍵盤打不出來的鍵）。
 const List<(String, String)> specialKeys = [
   ('Esc', 'Escape'),
