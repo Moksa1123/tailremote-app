@@ -14,13 +14,11 @@ import 'src/probe.dart';
 import 'src/store.dart';
 import 'src/theme.dart';
 import 'src/ui/app_theme.dart';
+import 'src/ui/locale.dart';
 import 'src/viewer_page.dart';
 
 const appVersion = '0.3.0';
 const sourceUrl = 'https://github.com/Moksa1123/tailremote-app';
-
-/// 介面語言固定為台灣正體中文（§2.2）。
-const appLocale = Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant', countryCode: 'TW');
 
 void main() => runApp(const RemoGateApp());
 
@@ -34,7 +32,7 @@ class RemoGateApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       locale: appLocale,
       supportedLocales: const [appLocale],
-      localizationsDelegates: L10n.localizationsDelegates,
+      localizationsDelegates: appLocalizationsDelegates,
       themeMode: ThemeMode.system,
       theme: buildAppTheme(Brightness.light),
       darkTheme: buildAppTheme(Brightness.dark),

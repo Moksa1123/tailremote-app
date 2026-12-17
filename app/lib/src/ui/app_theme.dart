@@ -72,17 +72,35 @@ ColorScheme buildColorScheme(Brightness b) =>
 /// 焦點框寬度（§2.3）。
 const focusRingWidth = 2.0;
 
-/// 透明底元件（文字按鈕、外框按鈕、圖示按鈕）：聚焦時外側畫 2dp primary 框。
-WidgetStateProperty<BorderSide?> _outerRing(ColorScheme c, {BorderSide? normal}) => WidgetStateProperty.resolveWith(
-      (s) => s.contains(WidgetState.focused)
-          ? BorderSide(color: c.primary, width: focusRingWidth, strokeAlign: BorderSide.strokeAlignOutside)
-          : normal,
+/// 全 App 唯一的焦點樣式：與元件相隔 2dp 的外側 primary 框。
+/// 空隙露出 surface 底色，所以實心按鈕（底色就是 primary）也看得清楚。
+///
+/// 做法：聚焦時把按鈕形狀換成 [RingedStadiumBorder]，由形狀自己畫框。
+/// 不能用 backgroundBuilder／foregroundBuilder：設了它們按鈕會改成 Clip.antiAlias，框會被裁掉。
+WidgetStateProperty<OutlinedBorder> _ringShape(Color ring) => WidgetStateProperty.resolveWith(
+      (s) => s.contains(WidgetState.focused) ? RingedStadiumBorder(ring: ring) : const StadiumBorder(),
     );
 
-/// 實心按鈕的底色就是 primary，外框同色會看不見，改在內側畫 onPrimary 框（對 primary ≥4.5:1）。
-WidgetStateProperty<BorderSide?> _innerRing(Color ring) => WidgetStateProperty.resolveWith(
-      (s) => s.contains(WidgetState.focused) ? BorderSide(color: ring, width: focusRingWidth) : null,
-    );
+/// 全圓按鈕形狀，外側相隔 2dp 再畫一圈焦點框。
+class RingedStadiumBorder extends StadiumBorder {
+  const RingedStadiumBorder({super.side, required this.ring});
+  final Color ring;
+
+  @override
+  RingedStadiumBorder copyWith({BorderSide? side}) => RingedStadiumBorder(side: side ?? this.side, ring: ring);
+
+  @override
+  void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}) {
+    super.paint(canvas, rect, textDirection: textDirection);
+    _RingPainter.drawRing(canvas, rect, ring, null);
+  }
+
+  @override
+  bool operator ==(Object other) => other is RingedStadiumBorder && other.side == side && other.ring == ring;
+
+  @override
+  int get hashCode => Object.hash(side, ring);
+}
 
 ThemeData buildAppTheme(Brightness b) {
   final c = buildColorScheme(b);
@@ -93,7 +111,7 @@ ThemeData buildAppTheme(Brightness b) {
     bodyMedium: t.bodyMedium?.copyWith(height: 1.5),
     bodySmall: t.bodySmall?.copyWith(height: 1.4, color: c.onSurfaceVariant),
   );
-  const stadium = StadiumBorder();
+  final ringShape = _ringShape(c.primary);
   final radiusList = BorderRadius.circular(Radii.list);
 
   return base.copyWith(
@@ -108,29 +126,27 @@ ThemeData buildAppTheme(Brightness b) {
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: ButtonStyle(
-        shape: const WidgetStatePropertyAll(stadium),
+        shape: ringShape,
         minimumSize: const WidgetStatePropertyAll(Size(64, Sizes.touchTarget)),
-        side: _innerRing(c.onPrimary),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: ButtonStyle(
-        shape: const WidgetStatePropertyAll(stadium),
+        shape: ringShape,
         minimumSize: const WidgetStatePropertyAll(Size(64, Sizes.touchTarget)),
-        side: _outerRing(c, normal: BorderSide(color: c.outline)),
+        side: WidgetStatePropertyAll(BorderSide(color: c.outline)),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: ButtonStyle(
-        shape: const WidgetStatePropertyAll(stadium),
+        shape: ringShape,
         minimumSize: const WidgetStatePropertyAll(Size(48, Sizes.touchTarget)),
-        side: _outerRing(c),
       ),
     ),
     iconButtonTheme: IconButtonThemeData(
       style: ButtonStyle(
+        shape: ringShape,
         minimumSize: const WidgetStatePropertyAll(Size.square(Sizes.touchTarget)),
-        side: _outerRing(c),
       ),
     ),
     cardTheme: CardThemeData(
@@ -175,13 +191,18 @@ class FocusRing extends StatelessWidget {
 class _RingPainter extends CustomPainter {
   _RingPainter(this.color, this.radius);
   final Color color;
-  final double radius;
+
+  /// null＝全圓（按鈕的 StadiumBorder、圖示按鈕的圓形）。
+  final double? radius;
   static const gap = 2.0;
 
   @override
-  void paint(Canvas canvas, Size size) {
+  void paint(Canvas canvas, Size size) => drawRing(canvas, Offset.zero & size, color, radius);
+
+  static void drawRing(Canvas canvas, Rect rect, Color color, double? radius) {
     const grow = gap + focusRingWidth / 2;
-    final r = RRect.fromRectAndRadius((Offset.zero & size).inflate(grow), Radius.circular(radius + grow));
+    final base = radius ?? rect.shortestSide / 2;
+    final r = RRect.fromRectAndRadius(rect.inflate(grow), Radius.circular(base + grow));
     canvas.drawRRect(r, Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = focusRingWidth

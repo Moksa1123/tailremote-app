@@ -20,7 +20,15 @@ void main() {
     group('$b', () {
       final c = buildColorScheme(b);
       final s = StatusColors.forBrightness(b);
-      final surfaces = {'surface': c.surface, 'surfaceContainerLow': c.surfaceContainerLow, 'surfaceContainer': c.surfaceContainer};
+      // 全部會拿來當底色的 surface 層級（對話框 High、選單與面板 High／Highest）。
+      final surfaces = {
+        'surface': c.surface,
+        'surfaceContainerLowest': c.surfaceContainerLowest,
+        'surfaceContainerLow': c.surfaceContainerLow,
+        'surfaceContainer': c.surfaceContainer,
+        'surfaceContainerHigh': c.surfaceContainerHigh,
+        'surfaceContainerHighest': c.surfaceContainerHighest,
+      };
 
       void expectAtLeast(String name, Color fg, Color bg, double min) {
         final r = contrast(fg, bg);
@@ -48,15 +56,21 @@ void main() {
           expectAtLeast('primary/${sf.key}', c.primary, sf.value, 4.5);
         }
         expectAtLeast('onPrimary/primary', c.onPrimary, c.primary, 4.5);
+        expectAtLeast('onPrimaryContainer/primaryContainer', c.onPrimaryContainer, c.primaryContainer, 4.5);
+        expectAtLeast('onSecondaryContainer/secondaryContainer', c.onSecondaryContainer, c.secondaryContainer, 4.5);
         expectAtLeast('onErrorContainer/errorContainer', c.onErrorContainer, c.errorContainer, 4.5);
       });
 
-      test('非文字（3:1）：焦點框、外框', () {
+      test('非文字（3:1）：焦點框、外框、選取指示', () {
         for (final sf in surfaces.entries) {
+          // 焦點框與元件之間留 2dp 空隙，空隙是 surface，所以框只需對各層 surface 達 3:1。
           expectAtLeast('焦點框 primary/${sf.key}', c.primary, sf.value, 3);
           expectAtLeast('外框 outline/${sf.key}', c.outline, sf.value, 3);
+          // 選取狀態一律要有形狀（4dp 色條或勾），不能只換底色；色條／勾用 primary。
+          expectAtLeast('選取指示 primary/${sf.key}', c.primary, sf.value, 3);
         }
-        expectAtLeast('實心按鈕內焦點框 onPrimary/primary', c.onPrimary, c.primary, 3);
+        // 選取中的列底色若用 secondaryContainer，上面的色條／勾也要清楚。
+        expectAtLeast('選取指示 primary/secondaryContainer', c.primary, c.secondaryContainer, 3);
       });
     });
   }

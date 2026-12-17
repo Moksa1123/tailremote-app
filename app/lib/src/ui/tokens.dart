@@ -70,7 +70,7 @@ abstract final class Sizes {
   static const sideSheetMax = 400.0;
 }
 
-/// 動畫時長；「減少動態」開啟時改用 [Motion.none] 或淡入淡出。
+/// 動畫時長。「減少動態」開啟時一律直接切換（時長 0），不改淡入淡出（§2.3 兩者擇一，選直接切換）。
 abstract final class Motion {
   static const short = Duration(milliseconds: 200);
   static const medium = Duration(milliseconds: 300);
