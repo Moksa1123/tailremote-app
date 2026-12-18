@@ -10,10 +10,10 @@ class L10nZh extends L10n {
   L10nZh([String locale = 'zh']) : super(locale);
 
   @override
-  String get appTitle => 'RemoGate 遙控門';
+  String get appTitle => 'Moksa Remote';
 
   @override
-  String get appBarTitle => 'RemoGate';
+  String get appBarTitle => 'Moksa Remote';
 
   @override
   String get navComputers => '我的電腦';
@@ -214,7 +214,7 @@ class L10nZh extends L10n {
   }
 
   @override
-  String get qrBody => '手機先打開 Tailscale，再用相機掃描；或在手機的 RemoGate 新增這個網址。';
+  String get qrBody => '手機先打開 Tailscale，再用相機掃描；或在手機的 Moksa Remote 新增這個網址。';
 
   @override
   String get infoOs => '作業系統';
@@ -625,7 +625,7 @@ class L10nZh extends L10n {
 
   @override
   String get viewerFallbackSnack =>
-      '這台裝置找不到電腦名稱，RemoGate 改走備用路線連上（只影響 RemoGate）。';
+      '這台裝置找不到電腦名稱，Moksa Remote 改走備用路線連上（只影響 Moksa Remote）。';
 
   @override
   String get viewerMacroRunning => '巨集執行中…';
@@ -938,7 +938,7 @@ class L10nZh extends L10n {
 
   @override
   String get unlockSecurityNote =>
-      '密碼加密存在這支手機，每次儲存或使用都要先驗證指紋、臉或手機密碼。刪除這台電腦時密碼會一起刪除。為了安全，RemoGate 不參與手機備份：換手機後，電腦清單和密碼都要重新設定。';
+      '密碼加密存在這支手機，每次儲存或使用都要先驗證指紋、臉或手機密碼。刪除這台電腦時密碼會一起刪除。為了安全，Moksa Remote 不參與手機備份：換手機後，電腦清單和密碼都要重新設定。';
 
   @override
   String get unlockScreenLockRemoved =>

@@ -96,13 +96,13 @@ abstract class L10n {
   /// App 名稱
   ///
   /// In zh, this message translates to:
-  /// **'RemoGate 遙控門'**
+  /// **'Moksa Remote'**
   String get appTitle;
 
   /// No description provided for @appBarTitle.
   ///
   /// In zh, this message translates to:
-  /// **'RemoGate'**
+  /// **'Moksa Remote'**
   String get appBarTitle;
 
   /// No description provided for @navComputers.
@@ -462,7 +462,7 @@ abstract class L10n {
   /// No description provided for @qrBody.
   ///
   /// In zh, this message translates to:
-  /// **'手機先打開 Tailscale，再用相機掃描；或在手機的 RemoGate 新增這個網址。'**
+  /// **'手機先打開 Tailscale，再用相機掃描；或在手機的 Moksa Remote 新增這個網址。'**
   String get qrBody;
 
   /// No description provided for @infoOs.
@@ -1194,7 +1194,7 @@ abstract class L10n {
   /// No description provided for @viewerFallbackSnack.
   ///
   /// In zh, this message translates to:
-  /// **'這台裝置找不到電腦名稱，RemoGate 改走備用路線連上（只影響 RemoGate）。'**
+  /// **'這台裝置找不到電腦名稱，Moksa Remote 改走備用路線連上（只影響 Moksa Remote）。'**
   String get viewerFallbackSnack;
 
   /// No description provided for @viewerMacroRunning.
@@ -1776,7 +1776,7 @@ abstract class L10n {
   /// No description provided for @unlockSecurityNote.
   ///
   /// In zh, this message translates to:
-  /// **'密碼加密存在這支手機，每次儲存或使用都要先驗證指紋、臉或手機密碼。刪除這台電腦時密碼會一起刪除。為了安全，RemoGate 不參與手機備份：換手機後，電腦清單和密碼都要重新設定。'**
+  /// **'密碼加密存在這支手機，每次儲存或使用都要先驗證指紋、臉或手機密碼。刪除這台電腦時密碼會一起刪除。為了安全，Moksa Remote 不參與手機備份：換手機後，電腦清單和密碼都要重新設定。'**
   String get unlockSecurityNote;
 
   /// No description provided for @unlockScreenLockRemoved.

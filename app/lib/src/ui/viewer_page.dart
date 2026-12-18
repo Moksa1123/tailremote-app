@@ -317,7 +317,7 @@ class _ViewerPageState extends State<ViewerPage> {
       }
       final home = Platform.environment['HOME'] ?? '';
       final ts = DateTime.now().toIso8601String().replaceAll(RegExp(r'[:.]'), '-').substring(0, 19);
-      final name = 'RemoGate-$ts.png';
+      final name = 'MoksaRemote-$ts.png';
       await File('$home/Downloads/$name').writeAsBytes(base64Decode(b64));
       messenger.showSnackBar(SnackBar(content: Text(l.viewerCaptureSaved(name))));
     } catch (_) {

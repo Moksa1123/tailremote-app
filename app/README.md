@@ -1,6 +1,6 @@
 # remogate
 
-RemoGate: TailRemote companion app
+Moksa Remote: TailRemote companion app
 
 ## Getting Started
 
