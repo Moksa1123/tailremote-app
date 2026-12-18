@@ -6,6 +6,7 @@
 // 結果用 debugPrint 印「SMOKE …」，假主機那邊記錄實際收到的按鍵。
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:remogate/main.dart' as app;
