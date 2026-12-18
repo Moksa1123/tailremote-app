@@ -116,7 +116,7 @@ class ViewerShellState extends State<ViewerShell> with WidgetsBindingObserver {
   /// 手機的滑鼠盤（貼邊長方形）目前的位置；null＝不改（原樣、平板）。
   DockPlacement? _dock;
   String? _sentCss;
-  ({bool pan, bool hint})? _sentConfig;
+  ({bool pan, bool tap, bool hint})? _sentConfig;
 
   MouseSettings get _mouse => widget.mouseSettings ?? MouseSettings.instance;
 
@@ -207,11 +207,12 @@ class ViewerShellState extends State<ViewerShell> with WidgetsBindingObserver {
       _sentCss = css;
       widget.input.style(css);
     }
-    final cfg = (pan: _mouse.twoFingerPan, hint: _mouse.zoomHintShown);
+    final cfg = (pan: _mouse.twoFingerPan, tap: _mouse.tapAtFinger, hint: _mouse.zoomHintShown);
     if (cfg != _sentConfig) {
       _sentConfig = cfg;
       widget.input.config(
         pan: cfg.pan,
+        tapAtFinger: cfg.tap,
         zoomHintShown: cfg.hint,
         aria: {'left': l.mouseLeftAria, 'wheel': l.mouseWheelAria, 'right': l.mouseRightAria},
       );

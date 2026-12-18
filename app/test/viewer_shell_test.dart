@@ -53,11 +53,13 @@ class FakeRemoteInput implements RemoteInput {
   }
 
   final configs = <({bool pan, bool hint})>[];
+  final taps = <bool>[];
   Map<String, String> aria = const {};
   int releasedGestures = 0;
 
   @override
-  Future<bool> config({required bool pan, required bool zoomHintShown, Map<String, String> aria = const {}}) async {
+  Future<bool> config({required bool pan, bool tapAtFinger = true, required bool zoomHintShown, Map<String, String> aria = const {}}) async {
+    taps.add(tapAtFinger);
     configs.add((pan: pan, hint: zoomHintShown));
     this.aria = aria;
     return true;

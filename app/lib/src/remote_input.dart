@@ -324,8 +324,8 @@ String? viewerCss({DockPlacement? dock, double cursorScale = 1, String leftLabel
 }
 
 /// aria：報讀用的中文名稱，key 是 left／wheel／right（檢視器原本是英文）。
-String configJsCall({required bool pan, required bool zoomHintShown, Map<String, String> aria = const {}}) =>
-    'window.__remogate?window.__remogate.config(${jsonEncode({'pan': pan, 'zoomHintShown': zoomHintShown, 'aria': aria})}):false';
+String configJsCall({required bool pan, bool tapAtFinger = true, required bool zoomHintShown, Map<String, String> aria = const {}}) =>
+    'window.__remogate?window.__remogate.config(${jsonEncode({'pan': pan, 'tap': tapAtFinger, 'zoomHintShown': zoomHintShown, 'aria': aria})}):false';
 
 const String releaseGestureJsCall = 'window.__remogate?window.__remogate.releaseGesture():false';
 
@@ -340,7 +340,7 @@ abstract class RemoteInput {
   Future<bool> style(String? css);
 
   /// 觸控設定：放大後雙指平移開關、縮放提示看過沒、滑鼠鍵的報讀名稱。
-  Future<bool> config({required bool pan, required bool zoomHintShown, Map<String, String> aria = const {}});
+  Future<bool> config({required bool pan, bool tapAtFinger = true, required bool zoomHintShown, Map<String, String> aria = const {}});
 
   /// 收掉進行中的合成手勢（進背景、轉向、結束連線），檢視器不會以為還有手指按著。
   Future<bool> releaseGesture();
@@ -394,6 +394,47 @@ const String bridgeJs = r'''
     s.textContent = css;
     return true;
   }
+  // ---- 點一下：游標先跳到手指的位置 ----
+  // 檢視器的觸控板模式：點一下按在「游標目前的位置」，要先拖曳把游標移過去（北鼻：找游標很麻煩）。
+  // 做法：單指或雙指點一下（沒移動、400ms 內放開）時，在檢視器處理 touchend 之前送一個合成 mousemove 到手指的位置，
+  // 檢視器自己的 mousemove 會把游標移過去，接著它原本的 touchend 就在新位置按左鍵（雙指＝右鍵）。拖曳、長按、按鈕都不碰。
+  var tapCfg = { on: true };
+  var tap = null;
+  function onControl(e) {
+    var el = e.target;
+    return !!(el && el.closest && el.closest('button,[role="slider"],[role="button"],input,textarea,#mouseDock'));
+  }
+  window.addEventListener('touchstart', function (e) {
+    if (faking || !inStage(e)) return;
+    if (!tap) tap = { t: Date.now(), starts: {}, max: 0, moved: false, control: false };
+    for (var i = 0; i < e.changedTouches.length; i++) {
+      var p = e.changedTouches[i];
+      tap.starts[p.identifier] = { x: p.clientX, y: p.clientY };
+    }
+    tap.max = Math.max(tap.max, e.touches.length);
+    if (onControl(e)) tap.control = true;
+  }, { capture: true, passive: true });
+  window.addEventListener('touchmove', function (e) {
+    if (faking || !tap || tap.moved) return;
+    for (var i = 0; i < e.changedTouches.length; i++) {
+      var p = e.changedTouches[i], s = tap.starts[p.identifier];
+      if (s && Math.hypot(p.clientX - s.x, p.clientY - s.y) > 10) { tap.moved = true; return; }
+    }
+  }, { capture: true, passive: true });
+  function tapEnd(e) {
+    if (faking || !tap || e.touches.length) return;
+    var t = tap;
+    tap = null;
+    if (e.type !== 'touchend' || !tapCfg.on || t.moved || t.control || t.max > 2 || Date.now() - t.t > 400) return;
+    var x = 0, y = 0, n = 0;
+    for (var k in t.starts) { x += t.starts[k].x; y += t.starts[k].y; n++; }
+    var s = stage();
+    if (!n || !s) return;
+    try { s.dispatchEvent(new MouseEvent('mousemove', { clientX: x / n, clientY: y / n, bubbles: true, cancelable: true })); } catch (err) {}
+  }
+  window.addEventListener('touchend', tapEnd, { capture: true, passive: true });
+  window.addEventListener('touchcancel', tapEnd, { capture: true, passive: true });
+
   // ---- 放大後雙指平移 ----
   // 檢視器原本：雙指平行拖＝捲動遠端、三指拖＝平移放大的畫面。北鼻要放大後改成雙指平移（捲動用滑鼠盤的滾輪）。
   // 做法：只在「畫面有放大」時，於 window 捕捉階段看雙指；前 12px 判斷是平行拖（平移）還是張合（縮放）。
@@ -491,6 +532,7 @@ const String bridgeJs = r'''
   function releaseGesture() { if (g && g.kind === 'pan') fake('touchcancel', null); g = null; return true; }
   function config(o) {
     if (o && typeof o.pan === 'boolean') cfg.pan = o.pan;
+    if (o && typeof o.tap === 'boolean') tapCfg.on = o.tap;
     if (o && o.zoomHintShown) zoomHinted = true;
     if (!cfg.pan) releaseGesture();
     if (o && o.aria) setAria(o.aria);

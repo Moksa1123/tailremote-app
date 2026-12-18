@@ -111,6 +111,14 @@ class _Body extends StatelessWidget {
             ),
             const SizedBox(height: Space.s),
             SwitchListTile(
+              key: const Key('tap-at-finger'),
+              contentPadding: EdgeInsets.symmetric(horizontal: margin),
+              title: Text(l.tapAtFingerTitle),
+              subtitle: Text(l.tapAtFingerDesc),
+              value: s.tapAtFinger,
+              onChanged: s.setTapAtFinger,
+            ),
+            SwitchListTile(
               key: const Key('two-finger-pan'),
               contentPadding: EdgeInsets.symmetric(horizontal: margin),
               title: Text(l.twoFingerPanTitle),

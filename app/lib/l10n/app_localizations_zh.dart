@@ -811,6 +811,13 @@ class L10nZh extends L10n {
   String get cursorSizeXLarge => '特大';
 
   @override
+  String get tapAtFingerTitle => '點哪裡就按哪裡';
+
+  @override
+  String get tapAtFingerDesc =>
+      '點一下時，游標先跳到手指的位置再按下；單指拖曳移動游標照舊。關掉則照 TailRemote 原本：按在游標目前的位置。';
+
+  @override
   String get twoFingerPanTitle => '放大後用雙指移動畫面';
 
   @override
@@ -822,7 +829,7 @@ class L10nZh extends L10n {
 
   @override
   String get mouseGestures =>
-      '單指拖曳：移動游標\n點一下：左鍵\n雙指點一下：右鍵\n長按後拖曳：按住左鍵拖曳\n雙指張開／捏合：放大縮小\n滾輪：上下拖捲動，點一下是中鍵，拖開後停住會一直捲';
+      '單指拖曳：移動游標\n點一下：在手指的位置按左鍵\n雙指點一下：在手指的位置按右鍵\n長按後拖曳：按住左鍵拖曳\n雙指張開／捏合：放大縮小\n滾輪：上下拖捲動，點一下是中鍵，拖開後停住會一直捲';
 
   @override
   String get mouseResetDefaults => '恢復預設';

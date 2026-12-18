@@ -23,6 +23,7 @@ class MouseSettings extends ChangeNotifier {
 
   static const _kDock = 'remogate.mouse.dock', _kSize = 'remogate.mouse.size', _kCursor = 'remogate.mouse.cursor';
   static const _kPan = 'remogate.mouse.twoFingerPan', _kHint = 'remogate.mouse.zoomHintShown';
+  static const _kTap = 'remogate.mouse.tapAtFinger';
 
   MouseDockStyle dock = MouseDockStyle.side;
   MouseDockSize size = MouseDockSize.normal;
@@ -31,11 +32,14 @@ class MouseSettings extends ChangeNotifier {
   /// 放大後雙指平行拖曳＝移動畫面（沒放大時雙指照舊是捲動）。
   bool twoFingerPan = true;
 
+  /// 點一下＝游標先跳到手指的位置再按（拖曳移動游標照舊是觸控板）。關掉＝照 TailRemote 原本，按在游標目前的位置。
+  bool tapAtFinger = true;
+
   /// 第一次放大的提示看過了沒（只顯示一次）。
   bool zoomHintShown = false;
 
   bool get isDefault =>
-      dock == MouseDockStyle.side && size == MouseDockSize.normal && cursor == CursorSize.normal && twoFingerPan;
+      dock == MouseDockStyle.side && size == MouseDockSize.normal && cursor == CursorSize.normal && twoFingerPan && tapAtFinger;
 
   bool _loaded = false;
 
@@ -48,6 +52,7 @@ class MouseSettings extends ChangeNotifier {
       size = _pick(MouseDockSize.values, p.getString(_kSize), size);
       cursor = _pick(CursorSize.values, p.getString(_kCursor), cursor);
       twoFingerPan = p.getBool(_kPan) ?? twoFingerPan;
+      tapAtFinger = p.getBool(_kTap) ?? tapAtFinger;
       zoomHintShown = p.getBool(_kHint) ?? zoomHintShown;
       notifyListeners();
     } catch (_) {
@@ -66,6 +71,7 @@ class MouseSettings extends ChangeNotifier {
       await p.setString(_kSize, size.name);
       await p.setString(_kCursor, cursor.name);
       await p.setBool(_kPan, twoFingerPan);
+      await p.setBool(_kTap, tapAtFinger);
       await p.setBool(_kHint, zoomHintShown);
     } catch (_) {}
   }
@@ -90,6 +96,11 @@ class MouseSettings extends ChangeNotifier {
     _save();
   }
 
+  void setTapAtFinger(bool v) {
+    tapAtFinger = v;
+    _save();
+  }
+
   void markZoomHintShown() {
     zoomHintShown = true;
     _save();
@@ -101,6 +112,7 @@ class MouseSettings extends ChangeNotifier {
     size = MouseDockSize.normal;
     cursor = CursorSize.normal;
     twoFingerPan = true;
+    tapAtFinger = true;
     _save();
   }
 
@@ -110,6 +122,7 @@ class MouseSettings extends ChangeNotifier {
     size = MouseDockSize.normal;
     cursor = CursorSize.normal;
     twoFingerPan = true;
+    tapAtFinger = true;
     zoomHintShown = false;
     _loaded = false;
   }

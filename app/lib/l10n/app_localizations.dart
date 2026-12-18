@@ -1539,6 +1539,18 @@ abstract class L10n {
   /// **'特大'**
   String get cursorSizeXLarge;
 
+  /// No description provided for @tapAtFingerTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'點哪裡就按哪裡'**
+  String get tapAtFingerTitle;
+
+  /// No description provided for @tapAtFingerDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'點一下時，游標先跳到手指的位置再按下；單指拖曳移動游標照舊。關掉則照 TailRemote 原本：按在游標目前的位置。'**
+  String get tapAtFingerDesc;
+
   /// No description provided for @twoFingerPanTitle.
   ///
   /// In zh, this message translates to:
@@ -1560,7 +1572,7 @@ abstract class L10n {
   /// No description provided for @mouseGestures.
   ///
   /// In zh, this message translates to:
-  /// **'單指拖曳：移動游標\n點一下：左鍵\n雙指點一下：右鍵\n長按後拖曳：按住左鍵拖曳\n雙指張開／捏合：放大縮小\n滾輪：上下拖捲動，點一下是中鍵，拖開後停住會一直捲'**
+  /// **'單指拖曳：移動游標\n點一下：在手指的位置按左鍵\n雙指點一下：在手指的位置按右鍵\n長按後拖曳：按住左鍵拖曳\n雙指張開／捏合：放大縮小\n滾輪：上下拖捲動，點一下是中鍵，拖開後停住會一直捲'**
   String get mouseGestures;
 
   /// No description provided for @mouseResetDefaults.
