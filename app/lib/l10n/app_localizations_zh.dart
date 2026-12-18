@@ -946,4 +946,17 @@ class L10nZh extends L10n {
 
   @override
   String get unlockSetup => '設定解鎖密碼';
+
+  @override
+  String get unlockSaveCancelled => '已取消驗證，密碼沒有儲存';
+
+  @override
+  String unlockSaveFailed(String reason) {
+    return '儲存失敗：$reason';
+  }
+
+  @override
+  String unlockReadFailed(String reason) {
+    return '讀不到存的密碼，已清除，請重新設定（$reason）';
+  }
 }

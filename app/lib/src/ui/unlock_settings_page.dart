@@ -87,8 +87,12 @@ class _UnlockSettingsPageState extends State<UnlockSettingsPage> {
       _say(l.unlockSaved);
     } on UnlockNoScreenLockException {
       setState(() => _error = l.unlockNoScreenLock);
-    } catch (_) {
-      _say(l.unlockAuthCancelled);
+    } on UnlockAuthException {
+      _say(l.unlockSaveCancelled);
+    } on UnlockStorageException catch (e) {
+      setState(() => _error = l.unlockSaveFailed(e.reason));
+    } catch (e) {
+      setState(() => _error = l.unlockSaveFailed(storageReason(e, widget.hostId)));
     } finally {
       if (mounted) setState(() => _busy = false);
       await _refresh();

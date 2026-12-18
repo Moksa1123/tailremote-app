@@ -1790,6 +1790,24 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'設定解鎖密碼'**
   String get unlockSetup;
+
+  /// No description provided for @unlockSaveCancelled.
+  ///
+  /// In zh, this message translates to:
+  /// **'已取消驗證，密碼沒有儲存'**
+  String get unlockSaveCancelled;
+
+  /// No description provided for @unlockSaveFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'儲存失敗：{reason}'**
+  String unlockSaveFailed(String reason);
+
+  /// No description provided for @unlockReadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'讀不到存的密碼，已清除，請重新設定（{reason}）'**
+  String unlockReadFailed(String reason);
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

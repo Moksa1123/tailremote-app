@@ -67,6 +67,13 @@ void main() {
     expect(classifyStorageError(p('Failed to decrypt existing data with saved cipher for key: x')), isNull);
   });
 
+  test('失敗原因：只留第一行、遮掉電腦位址', () {
+    final e = PlatformException(code: 'Exception encountered', message: 'Failed to encrypt data with current cipher for key: pw:$id\nstack…');
+    final r = storageReason(e, id);
+    expect(r, 'Failed to encrypt data with current cipher for key: (key)');
+    expect(r, isNot(contains('example')));
+  });
+
   group('UnlockSettings', () {
     setUp(() => SharedPreferences.setMockInitialValues({}));
 
@@ -173,6 +180,21 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining('沒有設定螢幕鎖'), findsOneWidget);
       expect(find.text('未設定'), findsOneWidget);
+    });
+
+    testWidgets('存檔失敗（不是取消）：欄位下直接寫出原因，狀態維持未設定', (tester) async {
+      final f = await open(tester);
+      f.failWith = const UnlockStorageException('StrongBox key generation failed');
+      await tester.enterText(find.byKey(const Key('unlock-password')), 'abc');
+      await tester.tap(find.byKey(const Key('unlock-save')));
+      await tester.pumpAndSettle();
+      expect(find.text('儲存失敗：StrongBox key generation failed'), findsOneWidget);
+      expect(find.text('未設定'), findsOneWidget);
+      // 取消驗證：設定頁自己的說法，不是解鎖流程的「沒有送出任何按鍵」
+      f.failWith = const UnlockAuthException();
+      await tester.tap(find.byKey(const Key('unlock-save')));
+      await tester.pumpAndSettle();
+      expect(find.text('已取消驗證，密碼沒有儲存'), findsOneWidget);
     });
 
     testWidgets('Mac 不顯示 Ctrl+Alt+Del 開關；Windows 有', (tester) async {

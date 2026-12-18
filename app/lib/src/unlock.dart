@@ -79,6 +79,22 @@ class UnlockNoScreenLockException implements Exception {
   const UnlockNoScreenLockException();
 }
 
+/// 存取失敗（不是使用者取消）：[reason] 是套件的錯誤訊息，已經把電腦位址遮掉，可以顯示給使用者或截圖回報。
+class UnlockStorageException implements Exception {
+  const UnlockStorageException(this.reason);
+  final String reason;
+
+  @override
+  String toString() => reason;
+}
+
+/// 錯誤訊息只留第一行、遮掉 key（含電腦位址），最多 160 字。
+String storageReason(Object e, String hostId) {
+  var m = e is PlatformException ? (e.message ?? e.code) : '$e';
+  m = m.split('\n').first.replaceAll('pw:$hostId', '(key)').replaceAll(hostId, '(host)');
+  return m.length > 160 ? '${m.substring(0, 160)}…' : m;
+}
+
 /// 把套件丟出的錯誤分類；訊息裡只有錯誤原因，沒有密碼。
 /// 套件的 PlatformException.code 一律是 "Exception encountered"，只能看 message 開頭（11.2.0 原始碼）：
 /// - "BIOMETRIC_UNAVAILABLE: …"：手機沒設螢幕鎖（產生金鑰時）
@@ -114,9 +130,7 @@ class SecureSecretStore implements SecretStore {
       return await _storage.read(key: _key(hostId));
     } catch (e) {
       // 驗證取消／失敗照實丟出；其他錯誤（例如換手機後金鑰不在）當成沒存。
-      final c = classifyStorageError(e);
-      if (c != null) throw c;
-      return null;
+      throw classifyStorageError(e) ?? UnlockStorageException(storageReason(e, hostId));
     }
   }
 
@@ -125,7 +139,7 @@ class SecureSecretStore implements SecretStore {
     try {
       await _storage.write(key: _key(hostId), value: password);
     } catch (e) {
-      throw classifyStorageError(e) ?? const UnlockAuthException();
+      throw classifyStorageError(e) ?? UnlockStorageException(storageReason(e, hostId));
     }
   }
 
@@ -173,6 +187,10 @@ class UnlockSettings {
     try {
       pw = await secrets.read(id);
     } on UnlockNoScreenLockException {
+      await forget(id);
+      rethrow;
+    } on UnlockStorageException {
+      // 讀不出來（例如換手機後金鑰不在、資料壞掉）：清掉記號讓使用者重設，原因照實往上丟。
       await forget(id);
       rethrow;
     }
