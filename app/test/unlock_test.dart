@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 一鍵解鎖（第三階段補充 §9.4、§9.6）：密碼轉按鍵、設定的存取、密碼設定頁。
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:remogate/src/remote_input.dart';
@@ -55,6 +56,15 @@ void main() {
       expect(passwordSupported('pass😀'), isFalse);
       expect(passwordSupported('tab\t'), isFalse);
     });
+  });
+
+  test('套件錯誤分類只看訊息開頭：取消／沒螢幕鎖／其他（金鑰作廢等）', () {
+    PlatformException p(String m) => PlatformException(code: 'Exception encountered', message: m);
+    expect(classifyStorageError(p('Biometric authentication error [10]: Authentication canceled by user.')), isA<UnlockAuthException>());
+    expect(classifyStorageError(p('BIOMETRIC_UNAVAILABLE: Biometric enforcement enabled but device has no PIN')), isA<UnlockNoScreenLockException>());
+    // 訊息中間出現 authentication 字樣也不能當成「取消」，不然永遠走不到「重設」
+    expect(classifyStorageError(p('Key permanently invalidated: user authentication required')), isNull);
+    expect(classifyStorageError(p('Failed to decrypt existing data with saved cipher for key: x')), isNull);
   });
 
   group('UnlockSettings', () {

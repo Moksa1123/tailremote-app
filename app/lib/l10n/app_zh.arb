@@ -320,5 +320,7 @@
   "unlockNeedsMac": "Mac：在 TailRemote 打開「Remote unlock」，並到 系統設定 › 一般 › 登入項目，允許 TailRemote 在背景執行。",
   "unlockNeedsWindows": "Windows：TailRemote 的 Remote Unlock 要開著（安裝時預設打開）。重開機後也想連得上，請在電腦上執行 tailscale set --unattended。",
   "unlockNeedsCommon": "電腦的 Caps Lock 要關掉，鍵盤配置要是美式。電腦剛開機、還沒有人登入過時無法使用。",
-  "unlockSecurityNote": "密碼加密存在這支手機，每次儲存或使用都要先驗證指紋、臉或手機密碼。刪除這台電腦時密碼會一起刪除。"
+  "unlockSecurityNote": "密碼加密存在這支手機，每次儲存或使用都要先驗證指紋、臉或手機密碼。刪除這台電腦時密碼會一起刪除。為了安全，RemoGate 不參與手機備份：換手機後，電腦清單和密碼都要重新設定。",
+  "unlockScreenLockRemoved": "手機的螢幕鎖被拿掉了，存的密碼已經失效。請先加回螢幕鎖，再重新設定這台電腦的登入密碼。",
+  "unlockSetup": "設定解鎖密碼"
 }

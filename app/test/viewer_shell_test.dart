@@ -1091,6 +1091,15 @@ void main() {
       expect(find.text('已取消，沒有送出任何按鍵'), findsOneWidget);
     });
 
+    testWidgets('手機螢幕鎖被拿掉（金鑰作廢）：不送密碼、清掉、說明要先加回螢幕鎖', (tester) async {
+      final input = await open(tester);
+      secrets.failWith = const UnlockNoScreenLockException();
+      await unlock(tester);
+      expect(input.log, wake);
+      expect(find.textContaining('螢幕鎖被拿掉了'), findsOneWidget);
+      expect(await settings.hasPassword(host), isFalse);
+    });
+
     testWidgets('連線畫面不是這台電腦（或 bridge 不在）：連叫醒都不送', (tester) async {
       final input = await open(tester);
       await unlock(tester, confirm: null, valid: () async => false);

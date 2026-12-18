@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 電腦詳細（§3.4）：寬螢幕右欄，或手機上從「看原因」「⋯ › 診斷」進入的整頁。
 // 本頁唯一的實心按鈕是「連線」。
-import 'dart:io' show Platform;
 
-import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb, TargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -16,7 +14,6 @@ import 'status.dart';
 import 'text.dart';
 import 'tokens.dart';
 
-final bool isAndroidDevice = !kIsWeb && defaultTargetPlatform == TargetPlatform.android && Platform.isAndroid;
 
 class ComputerDetail extends StatelessWidget {
   ComputerDetail({

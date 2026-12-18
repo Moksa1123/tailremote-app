@@ -187,7 +187,7 @@ class _ViewerPageState extends State<ViewerPage> {
         final s = unlockSettingsFor(context);
         _unlockSettings = s;
         final has = await s.hasPassword(widget.entry.id);
-        if (mounted && has) setState(() => _hasPassword = true);
+        if (mounted) setState(() => _hasPassword = has);
       });
     }
   }
@@ -357,10 +357,27 @@ class _ViewerPageState extends State<ViewerPage> {
     final shell = _shell.currentState;
     if (shell == null || _unlockSettings == null) return;
     await runUnlock(context, settings: _unlockSettings!, hostId: widget.entry.id, os: _os, shell: shell, stillValid: _targetOk);
+    // 密碼讀不出來或螢幕鎖被拿掉時已清掉：選單換回「設定解鎖密碼」。
+    final has = await _unlockSettings!.hasPassword(widget.entry.id);
+    if (mounted) setState(() => _hasPassword = has);
+  }
+
+  Future<void> _setupUnlock() async {
+    final s = _unlockSettings;
+    if (s == null) return;
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => UnlockSettingsPage(hostId: widget.entry.id, name: widget.entry.name, os: _os, settings: s),
+    ));
+    final has = await s.hasPassword(widget.entry.id);
+    if (mounted) setState(() => _hasPassword = has);
   }
 
   List<ViewerMenuItem> _menuItems(L10n l) => [
-        if (_hasPassword) ViewerMenuItem(Icons.lock_open_rounded, l.unlockAction, _unlockNow),
+        // 存了密碼＝「解鎖電腦」；還沒存＝「設定解鎖密碼」（入口不要藏在診斷頁裡）。
+        if (_hasPassword)
+          ViewerMenuItem(Icons.lock_open_rounded, l.unlockAction, _unlockNow)
+        else if (_unlockSettings != null)
+          ViewerMenuItem(Icons.key_rounded, l.unlockSetup, _setupUnlock),
         if (_isMobile)
           ViewerMenuItem(Icons.mouse_outlined, l.mouseSettingsTitle,
               () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MouseSettingsPage()))),

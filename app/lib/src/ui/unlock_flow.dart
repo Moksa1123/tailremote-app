@@ -89,6 +89,8 @@ Future<void> runUnlock(
     pw = await settings.read(hostId);
   } on UnlockAuthException {
     return say(l.unlockAuthCancelled);
+  } on UnlockNoScreenLockException {
+    return say(l.unlockScreenLockRemoved);
   } catch (_) {
     return say(l.unlockAuthCancelled);
   }

@@ -938,5 +938,12 @@ class L10nZh extends L10n {
 
   @override
   String get unlockSecurityNote =>
-      '密碼加密存在這支手機，每次儲存或使用都要先驗證指紋、臉或手機密碼。刪除這台電腦時密碼會一起刪除。';
+      '密碼加密存在這支手機，每次儲存或使用都要先驗證指紋、臉或手機密碼。刪除這台電腦時密碼會一起刪除。為了安全，RemoGate 不參與手機備份：換手機後，電腦清單和密碼都要重新設定。';
+
+  @override
+  String get unlockScreenLockRemoved =>
+      '手機的螢幕鎖被拿掉了，存的密碼已經失效。請先加回螢幕鎖，再重新設定這台電腦的登入密碼。';
+
+  @override
+  String get unlockSetup => '設定解鎖密碼';
 }

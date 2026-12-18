@@ -7,6 +7,7 @@
 // - 「這台有沒有存密碼」另外記在 SharedPreferences（不含密碼），查詢時不用驗證。
 // - 逐鍵送 key 事件（美式鍵位＋Shift），不走 text：登入畫面收不收得到 Unicode 文字，TailRemote 原始碼看不出來（§9.3）。
 // - 密碼不寫 log，也不放進例外訊息。
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -79,10 +80,14 @@ class UnlockNoScreenLockException implements Exception {
 }
 
 /// 把套件丟出的錯誤分類；訊息裡只有錯誤原因，沒有密碼。
-Exception? _classify(Object e) {
-  final s = '$e';
-  if (s.contains('BIOMETRIC_UNAVAILABLE')) return const UnlockNoScreenLockException();
-  if (s.contains('Biometric authentication error') || s.contains('authentication')) return const UnlockAuthException();
+/// 套件的 PlatformException.code 一律是 "Exception encountered"，只能看 message 開頭（11.2.0 原始碼）：
+/// - "BIOMETRIC_UNAVAILABLE: …"：手機沒設螢幕鎖（產生金鑰時）
+/// - "Biometric authentication error [碼]: …"：BiometricPrompt 的 onAuthenticationError（取消、太多次失敗）
+/// 其他（例如拿掉螢幕鎖後金鑰作廢、資料壞掉）一律回 null＝當成讀不出來，讓使用者重設，不會一直誤報「已取消」。
+Exception? classifyStorageError(Object e) {
+  final m = e is PlatformException ? (e.message ?? '') : '$e';
+  if (m.startsWith('BIOMETRIC_UNAVAILABLE')) return const UnlockNoScreenLockException();
+  if (m.startsWith('Biometric authentication error')) return const UnlockAuthException();
   return null;
 }
 
@@ -109,7 +114,7 @@ class SecureSecretStore implements SecretStore {
       return await _storage.read(key: _key(hostId));
     } catch (e) {
       // 驗證取消／失敗照實丟出；其他錯誤（例如換手機後金鑰不在）當成沒存。
-      final c = _classify(e);
+      final c = classifyStorageError(e);
       if (c != null) throw c;
       return null;
     }
@@ -120,7 +125,7 @@ class SecureSecretStore implements SecretStore {
     try {
       await _storage.write(key: _key(hostId), value: password);
     } catch (e) {
-      throw _classify(e) ?? const UnlockAuthException();
+      throw classifyStorageError(e) ?? const UnlockAuthException();
     }
   }
 
@@ -162,8 +167,15 @@ class UnlockSettings {
   }
 
   /// 讀密碼（會跳出驗證）。讀不出來就清掉「有存」的記號，回 null，讓使用者重設。
+  /// 手機的螢幕鎖被拿掉：Android 會讓綁定驗證的金鑰作廢，密碼一起清掉，丟 [UnlockNoScreenLockException]。
   Future<String?> read(String id) async {
-    final pw = await secrets.read(id);
+    final String? pw;
+    try {
+      pw = await secrets.read(id);
+    } on UnlockNoScreenLockException {
+      await forget(id);
+      rethrow;
+    }
     if (pw == null || !passwordSupported(pw)) {
       await forget(id);
       return null;

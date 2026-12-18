@@ -1776,8 +1776,20 @@ abstract class L10n {
   /// No description provided for @unlockSecurityNote.
   ///
   /// In zh, this message translates to:
-  /// **'密碼加密存在這支手機，每次儲存或使用都要先驗證指紋、臉或手機密碼。刪除這台電腦時密碼會一起刪除。'**
+  /// **'密碼加密存在這支手機，每次儲存或使用都要先驗證指紋、臉或手機密碼。刪除這台電腦時密碼會一起刪除。為了安全，RemoGate 不參與手機備份：換手機後，電腦清單和密碼都要重新設定。'**
   String get unlockSecurityNote;
+
+  /// No description provided for @unlockScreenLockRemoved.
+  ///
+  /// In zh, this message translates to:
+  /// **'手機的螢幕鎖被拿掉了，存的密碼已經失效。請先加回螢幕鎖，再重新設定這台電腦的登入密碼。'**
+  String get unlockScreenLockRemoved;
+
+  /// No description provided for @unlockSetup.
+  ///
+  /// In zh, this message translates to:
+  /// **'設定解鎖密碼'**
+  String get unlockSetup;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {
