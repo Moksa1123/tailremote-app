@@ -948,6 +948,17 @@ class L10nZh extends L10n {
   String get unlockSetup => '設定解鎖密碼';
 
   @override
+  String unlockAuthFailed(String reason) {
+    return '驗證沒有通過，密碼沒有動：$reason';
+  }
+
+  @override
+  String get unlockNeedBiometric => '這支手機是 Android 10 以下，要先在手機設定裡登記指紋才能存密碼。';
+
+  @override
+  String get unlockPromptTimeout => '驗證視窗沒有出現，密碼沒有儲存。請截圖這個畫面回報。';
+
+  @override
   String get unlockSaveCancelled => '已取消驗證，密碼沒有儲存';
 
   @override

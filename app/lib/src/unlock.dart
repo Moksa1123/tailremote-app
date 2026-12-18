@@ -73,6 +73,20 @@ class UnlockAuthException implements Exception {
   const UnlockAuthException();
 }
 
+/// 驗證沒過但不是取消（錯太多次被鎖住、逾時、硬體暫時不能用）：存的密碼不動，[reason] 給使用者看。
+class UnlockAuthErrorException implements Exception {
+  const UnlockAuthErrorException(this.reason);
+  final String reason;
+
+  @override
+  String toString() => reason;
+}
+
+/// Android 10 以下：要先在手機登記指紋才能存。
+class UnlockNeedBiometricException implements Exception {
+  const UnlockNeedBiometricException();
+}
+
 /// 手機沒設螢幕鎖（PIN／圖形／密碼／指紋），不能存密碼。
 class UnlockNoScreenLockException implements Exception {
   const UnlockNoScreenLockException();
@@ -103,6 +117,10 @@ Exception classifyVaultError(Object e, String hostId) {
         return const UnlockNoScreenLockException();
       case 'AUTH':
         return const UnlockAuthException();
+      case 'AUTH_ERROR':
+        return UnlockAuthErrorException(storageReason(e, hostId));
+      case 'NEED_BIOMETRIC':
+        return const UnlockNeedBiometricException();
     }
     return UnlockStorageException('${e.code}: ${storageReason(e, hostId)}');
   }
@@ -144,7 +162,7 @@ class NativeSecretStore implements SecretStore {
 }
 
 class UnlockSettings {
-  UnlockSettings({SecretStore? secrets}) : secrets = secrets ?? NativeSecretStore(title: '', subtitle: '', cancel: '');
+  UnlockSettings({SecretStore? secrets}) : secrets = secrets ?? NativeSecretStore(title: 'Moksa Remote', subtitle: '', cancel: 'Cancel');
 
   final SecretStore secrets;
 

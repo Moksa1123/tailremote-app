@@ -62,11 +62,13 @@ void main() {
     PlatformException p(String code, String m) => PlatformException(code: code, message: m);
     expect(classifyVaultError(p('NO_SCREEN_LOCK', 'device has no screen lock'), id), isA<UnlockNoScreenLockException>());
     expect(classifyVaultError(p('AUTH', '[10] canceled'), id), isA<UnlockAuthException>());
+    expect(classifyVaultError(p('AUTH_ERROR', '[7] Too many attempts'), id), isA<UnlockAuthErrorException>());
+    expect(classifyVaultError(p('NEED_BIOMETRIC', 'At least one biometric must be enrolled'), id), isA<UnlockNeedBiometricException>());
     final inv = classifyVaultError(p('INVALIDATED', 'key invalidated'), id);
     expect(inv, isA<UnlockStorageException>());
     expect('$inv', 'INVALIDATED: key invalidated');
     // 驗證被鎖定等非取消錯誤：不能說成「已取消」，要讓使用者看到原因
-    expect('${classifyVaultError(p('ERROR', '[7] Too many attempts'), id)}', 'ERROR: [7] Too many attempts');
+    expect('${classifyVaultError(p('ERROR', 'IllegalStateException: x'), id)}', 'ERROR: IllegalStateException: x');
   });
 
   test('失敗原因：只留第一行、遮掉電腦位址', () {
@@ -102,6 +104,16 @@ void main() {
       final s = UnlockSettings(secrets: f);
       await expectLater(s.save(id, 'abc'), throwsA(isA<UnlockAuthException>()));
       expect(await s.hasPassword(id), isFalse);
+    });
+
+    test('驗證被鎖住（錯太多次、逾時）：密碼留著，原因照實丟出', () async {
+      final f = FakeSecretStore();
+      final s = UnlockSettings(secrets: f);
+      await s.save(id, 'abc');
+      f.failWith = classifyVaultError(PlatformException(code: 'AUTH_ERROR', message: '[7] Too many attempts'), id);
+      await expectLater(s.read(id), throwsA(isA<UnlockAuthErrorException>()));
+      expect(await s.hasPassword(id), isTrue);
+      expect(f.data[id], 'abc');
     });
 
     test('讀不出來（例如換手機後金鑰不在）：當成沒存，清掉記號讓使用者重設', () async {

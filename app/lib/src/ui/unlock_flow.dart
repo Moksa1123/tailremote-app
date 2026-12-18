@@ -91,6 +91,8 @@ Future<void> runUnlock(
     return say(l.unlockAuthCancelled);
   } on UnlockNoScreenLockException {
     return say(l.unlockScreenLockRemoved);
+  } on UnlockAuthErrorException catch (e) {
+    return say(l.unlockAuthFailed(e.reason));
   } on UnlockStorageException catch (e) {
     return say(l.unlockReadFailed(e.reason));
   } catch (_) {

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 電腦詳細頁 › 登入密碼（第三階段補充 §9.4、§9.6）：設定、更換、刪除；Windows 可選先送 Ctrl+Alt+Del。
 // 這頁開著時加 FLAG_SECURE：最近使用的 App 畫面和截圖都拍不到。
+import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:flutter/services.dart';
@@ -82,13 +83,20 @@ class _UnlockSettingsPageState extends State<UnlockSettingsPage> {
       _error = null;
     });
     try {
-      await _s.save(widget.hostId, pw);
+      // 驗證視窗沒出現時，原生端永遠不會回來：60 秒後放開按鈕並說明（只記狀態，不碰密碼）。
+      await _s.save(widget.hostId, pw).timeout(const Duration(seconds: 60));
       _pw.clear();
       _say(l.unlockSaved);
     } on UnlockNoScreenLockException {
       setState(() => _error = l.unlockNoScreenLock);
     } on UnlockAuthException {
       _say(l.unlockSaveCancelled);
+    } on UnlockAuthErrorException catch (e) {
+      setState(() => _error = l.unlockAuthFailed(e.reason));
+    } on UnlockNeedBiometricException {
+      setState(() => _error = l.unlockNeedBiometric);
+    } on TimeoutException {
+      setState(() => _error = l.unlockPromptTimeout);
     } on UnlockStorageException catch (e) {
       setState(() => _error = l.unlockSaveFailed(e.reason));
     } catch (e) {

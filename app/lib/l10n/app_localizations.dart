@@ -1791,6 +1791,24 @@ abstract class L10n {
   /// **'設定解鎖密碼'**
   String get unlockSetup;
 
+  /// No description provided for @unlockAuthFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'驗證沒有通過，密碼沒有動：{reason}'**
+  String unlockAuthFailed(String reason);
+
+  /// No description provided for @unlockNeedBiometric.
+  ///
+  /// In zh, this message translates to:
+  /// **'這支手機是 Android 10 以下，要先在手機設定裡登記指紋才能存密碼。'**
+  String get unlockNeedBiometric;
+
+  /// No description provided for @unlockPromptTimeout.
+  ///
+  /// In zh, this message translates to:
+  /// **'驗證視窗沒有出現，密碼沒有儲存。請截圖這個畫面回報。'**
+  String get unlockPromptTimeout;
+
   /// No description provided for @unlockSaveCancelled.
   ///
   /// In zh, this message translates to:

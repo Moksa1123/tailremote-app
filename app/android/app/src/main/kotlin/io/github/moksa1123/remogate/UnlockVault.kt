@@ -27,7 +27,8 @@ import javax.crypto.spec.GCMParameterSpec
  * - 驗證視窗用目前的 Activity 叫出來：有些手機（例如 ASUS）用 application context 叫的視窗不會出現，也不回報錯誤。
  * - 密文存在這個 App 的 SharedPreferences（App 不參與備份）。
  *
- * 回給 Dart 的錯誤碼：NO_SCREEN_LOCK、AUTH（取消）、INVALIDATED（金鑰作廢）、UNSUPPORTED（Android 9 以前）、ERROR（其他，message 是原因）。
+ * 回給 Dart 的錯誤碼：NO_SCREEN_LOCK、AUTH（取消）、AUTH_ERROR（驗證失敗／被鎖住，資料不動）、INVALIDATED（金鑰作廢或密文對不上，那筆已清掉）、
+ * NEED_BIOMETRIC（Android 10 以下沒登記指紋）、UNSUPPORTED（Android 9 以前）、ERROR（其他，message 是原因）。
  * 錯誤訊息裡不會有密碼。
  */
 class UnlockVault(private val activity: Activity) : MethodChannel.MethodCallHandler {
@@ -47,6 +48,10 @@ class UnlockVault(private val activity: Activity) : MethodChannel.MethodCallHand
             }
         } catch (e: KeyPermanentlyInvalidatedException) {
             result.error("INVALIDATED", "key invalidated", null)
+        } catch (e: IllegalStateException) {
+            // Android 10 以下：金鑰只能用生物辨識解，手機沒登記指紋時 generateKey 會丟這個。
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) result.error("NEED_BIOMETRIC", "${e.message}", null)
+            else result.error("ERROR", "${e.javaClass.simpleName}: ${e.message}", null)
         } catch (e: Exception) {
             result.error("ERROR", "${e.javaClass.simpleName}: ${e.message}", null)
         }
@@ -73,8 +78,10 @@ class UnlockVault(private val activity: Activity) : MethodChannel.MethodCallHand
         try {
             cipher.init(Cipher.ENCRYPT_MODE, key())
         } catch (e: KeyPermanentlyInvalidatedException) {
-            // 舊金鑰作廢（例如重設過螢幕鎖）：換一把新的再存。
+            // 舊金鑰作廢（例如重設過螢幕鎖）：換一把新的再存。所有電腦共用這把金鑰，其他電腦的密文也解不開了，一起清掉
+            // （Dart 端讀到 null 會把「已設定」記號拿掉，請使用者重設）。
             keyStore().deleteEntry(ALIAS)
+            prefs.edit().clear().commit()
             cipher.init(Cipher.ENCRYPT_MODE, key())
         }
         authenticate(cipher, p, out) { c ->
@@ -98,7 +105,14 @@ class UnlockVault(private val activity: Activity) : MethodChannel.MethodCallHand
             return out.err("INVALIDATED", "key invalidated")
         }
         authenticate(cipher, p, out) { c ->
-            out.ok(String(c.doFinal(unb64(parts[1])), Charsets.UTF_8))
+            val plain = try {
+                c.doFinal(unb64(parts[1]))
+            } catch (e: javax.crypto.AEADBadTagException) {
+                // 密文跟現在的金鑰對不上（金鑰換過）：這筆已經沒用了。
+                prefs.edit().remove(id).apply()
+                return@authenticate out.err("INVALIDATED", "stored data does not match the key")
+            }
+            out.ok(String(plain, Charsets.UTF_8))
         }
     }
 
@@ -137,11 +151,11 @@ class UnlockVault(private val activity: Activity) : MethodChannel.MethodCallHand
             }
 
             override fun onAuthenticationError(code: Int, msg: CharSequence) {
-                // 使用者取消、按返回、系統取消：AUTH；其他（鎖定、硬體）帶原因回去讓畫面顯示。
+                // 使用者取消、按返回、系統取消：AUTH；其他（錯太多次被鎖、逾時、硬體）：AUTH_ERROR 帶原因，存的密碼不能動。
                 val cancelled = code == BiometricPrompt.BIOMETRIC_ERROR_USER_CANCELED ||
                     code == BiometricPrompt.BIOMETRIC_ERROR_CANCELED ||
                     code == 13 // 按了取消鈕（BIOMETRIC_ERROR_NEGATIVE_BUTTON）
-                out.err(if (cancelled) "AUTH" else "ERROR", "[$code] $msg")
+                out.err(if (cancelled) "AUTH" else "AUTH_ERROR", "[$code] $msg")
             }
         }
         b.build().authenticate(BiometricPrompt.CryptoObject(cipher), CancellationSignal(), executor, callback)
