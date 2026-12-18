@@ -60,7 +60,7 @@ Moksa Remote handles all three: **remember computers → diagnose → comfortabl
 
 **Android**: download the latest `.apk` from [Releases](https://github.com/Moksa1123/tailremote-app/releases/latest) and open it on your phone. You'll need to allow installing apps from unknown sources.
 
-**macOS**: no download yet; build it from source (below).
+**macOS**: download the `-macos.zip` from [Releases](https://github.com/Moksa1123/tailremote-app/releases/latest) and unzip it (Apple silicon and Intel). It isn't notarized: the first time, open it, then go to System Settings › Privacy & Security and click "Open Anyway". One-tap unlock is Android-only for now.
 
 **Build from source** (Flutter 3.50 or later):
 
@@ -229,7 +229,7 @@ Moksa Remote 把這三件事做好：**記住電腦 → 診斷 → 好用的遠�
 
 **Android**：到 [Releases](https://github.com/Moksa1123/tailremote-app/releases/latest) 下載最新的 `.apk`，在手機上打開安裝。要允許「安裝不明來源的 App」。
 
-**macOS**：還沒有提供下載，請自己編譯（見下方）。
+**macOS**：到 [Releases](https://github.com/Moksa1123/tailremote-app/releases/latest) 下載 `-macos.zip` 解壓縮（Apple 晶片和 Intel 都能用）。沒有經過 Apple 公證，第一次打開後要到 系統設定 › 隱私權與安全性 按「強制打開」。一鍵解鎖目前只有 Android 版。
 
 **自己編譯**（需要 Flutter 3.50 以上）：
 
@@ -398,7 +398,7 @@ Moksa Remote はこの 3 つを解決します：**パソコンを覚える → 
 
 **Android**：[Releases](https://github.com/Moksa1123/tailremote-app/releases/latest) から最新の `.apk` をダウンロードし、スマホで開いてインストールします。「提供元不明のアプリ」を許可する必要があります。
 
-**macOS**：まだ配布していません。ソースからビルドしてください（下記）。
+**macOS**：[Releases](https://github.com/Moksa1123/tailremote-app/releases/latest) から `-macos.zip` をダウンロードして展開します（Apple シリコン・Intel 両対応）。Apple の公証を受けていないため、初回は一度開いてから システム設定 › プライバシーとセキュリティ で「このまま開く」を押してください。ワンタップ解除は現在 Android 版のみです。
 
 **ソースからビルド**（Flutter 3.50 以降）：
 
@@ -567,7 +567,7 @@ Moksa Remote는 이 세 가지를 해결합니다: **컴퓨터 기억 → 진단
 
 **Android**: [Releases](https://github.com/Moksa1123/tailremote-app/releases/latest)에서 최신 `.apk`를 내려받아 휴대폰에서 열어 설치하세요. '출처를 알 수 없는 앱 설치'를 허용해야 합니다.
 
-**macOS**: 아직 배포하지 않습니다. 소스에서 직접 빌드하세요(아래).
+**macOS**: [Releases](https://github.com/Moksa1123/tailremote-app/releases/latest)에서 `-macos.zip`을 내려받아 압축을 푸세요(Apple 실리콘·Intel 모두 지원). Apple 공증을 받지 않았으므로 처음에는 한 번 연 뒤 시스템 설정 › 개인정보 보호 및 보안에서 '그래도 열기'를 누르세요. 원탭 잠금 해제는 현재 Android 버전만 지원합니다.
 
 **소스에서 빌드** (Flutter 3.50 이상):
 
