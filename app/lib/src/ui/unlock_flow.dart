@@ -59,19 +59,22 @@ Future<void> runUnlock(
             const SizedBox(height: Space.s),
             Text(l.unlockConfirmBody),
             const SizedBox(height: Space.l),
-            Wrap(
-              alignment: WrapAlignment.end,
-              spacing: Space.s,
-              runSpacing: Space.s,
-              children: [
-                TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l.actionCancel)),
-                FilledButton.icon(
-                  key: const Key('unlock-go'),
-                  onPressed: () => Navigator.pop(context, true),
-                  icon: const Icon(Icons.lock_open_rounded),
-                  label: Text(l.unlockConfirmGo),
-                ),
-              ],
+            SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                alignment: WrapAlignment.end,
+                spacing: Space.s,
+                runSpacing: Space.s,
+                children: [
+                  TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l.actionCancel)),
+                  FilledButton.icon(
+                    key: const Key('unlock-go'),
+                    onPressed: () => Navigator.pop(context, true),
+                    icon: const Icon(Icons.lock_open_rounded),
+                    label: Text(l.unlockConfirmGo),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
