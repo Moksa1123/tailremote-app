@@ -2,7 +2,6 @@
 // 首頁＝電腦清單（§3.1 B 案：沒有底部導覽，求助與設定在右上角）。
 // <840 單欄清單（600–839 最寬 640 置中）；≥840 雙欄：左清單、右詳細（§2.1、§3.3）。
 import 'dart:async' show unawaited;
-import 'dart:io' show Platform;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -143,7 +142,7 @@ class _ComputersPageState extends State<ComputersPage> {
     );
     if (ok != true || !mounted) return;
     // 存的登入密碼一起刪（刪除不用驗證）；之後按「復原」電腦會回來，但密碼要重設。
-    if (Platform.isAndroid) unawaited(UnlockSettings().forget(e.id));
+    if (unlockAvailable) unawaited(UnlockSettings().forget(e.id));
     // 刪掉選取中的電腦時，改選下一台（§3.3）。
     final list = m.hosts;
     final i = list.indexWhere((h) => h.id == e.id);

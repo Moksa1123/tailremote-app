@@ -27,7 +27,7 @@ class ComputerDetail extends StatelessWidget {
     required this.onAction,
     this.showName = true,
     bool? showUnlock,
-  }) : showUnlock = showUnlock ?? isAndroidDevice;
+  }) : showUnlock = showUnlock ?? unlockAvailable;
 
   /// 顯示「登入密碼」（一鍵解鎖第一期只做 Android）。
   final bool showUnlock;

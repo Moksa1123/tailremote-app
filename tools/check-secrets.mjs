@@ -33,7 +33,8 @@ const RULES = [
   {
     name: 'email',
     re: /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g,
-    allow: (m) => ALLOWED_EMAILS.test(m[0]),
+    // 「名稱@2x.png」是 Apple 的圖檔解析度寫法，不是 email。
+    allow: (m) => ALLOWED_EMAILS.test(m[0]) || /@\d+(\.\d+)?x\.(png|jpe?g|pdf)$/i.test(m[0]),
   },
 ];
 
