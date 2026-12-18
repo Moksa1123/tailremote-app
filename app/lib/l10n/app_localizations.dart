@@ -1548,7 +1548,7 @@ abstract class L10n {
   /// No description provided for @tapAtFingerDesc.
   ///
   /// In zh, this message translates to:
-  /// **'點一下時，游標先跳到手指的位置再按下；單指拖曳移動游標照舊。關掉則照 TailRemote 原本：按在游標目前的位置。'**
+  /// **'點一下時，游標先跳到手指的位置再按下。點在游標附近，或很快連點兩下，就按在游標原本的位置，方便先拖曳對準小按鈕再點、也認得出雙擊。單指拖曳移動游標照舊。關掉則照 TailRemote 原本，一律按在游標的位置；想連拖曳也跟著手指走，可以切到檢視器工具列「滑鼠」的直接模式。'**
   String get tapAtFingerDesc;
 
   /// No description provided for @twoFingerPanTitle.

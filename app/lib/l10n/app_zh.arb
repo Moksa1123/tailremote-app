@@ -282,7 +282,7 @@
   "cursorSizeLarge": "大",
   "cursorSizeXLarge": "特大",
   "tapAtFingerTitle": "點哪裡就按哪裡",
-  "tapAtFingerDesc": "點一下時，游標先跳到手指的位置再按下；單指拖曳移動游標照舊。關掉則照 TailRemote 原本：按在游標目前的位置。",
+  "tapAtFingerDesc": "點一下時，游標先跳到手指的位置再按下。點在游標附近，或很快連點兩下，就按在游標原本的位置，方便先拖曳對準小按鈕再點、也認得出雙擊。單指拖曳移動游標照舊。關掉則照 TailRemote 原本，一律按在游標的位置；想連拖曳也跟著手指走，可以切到檢視器工具列「滑鼠」的直接模式。",
   "twoFingerPanTitle": "放大後用雙指移動畫面",
   "twoFingerPanDesc": "放大後兩指一起拖就是移動畫面，捲動改用滾輪。關掉則照 TailRemote 原本：三指移動。",
   "mouseGesturesTitle": "手勢一覽",

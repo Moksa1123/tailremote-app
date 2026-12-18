@@ -396,10 +396,24 @@ const String bridgeJs = r'''
   }
   // ---- 點一下：游標先跳到手指的位置 ----
   // 檢視器的觸控板模式：點一下按在「游標目前的位置」，要先拖曳把游標移過去（北鼻：找游標很麻煩）。
-  // 做法：單指或雙指點一下（沒移動、400ms 內放開）時，在檢視器處理 touchend 之前送一個合成 mousemove 到手指的位置，
-  // 檢視器自己的 mousemove 會把游標移過去，接著它原本的 touchend 就在新位置按左鍵（雙指＝右鍵）。拖曳、長按、按鈕都不碰。
+  // 做法：單指或雙指點一下（沒移動、480ms 內放開＝跟檢視器的長按門檻一樣）時，在檢視器處理 touchend 之前送一個合成 mousemove
+  // 到手指的位置，檢視器自己的 mousemove 會把游標移過去，接著它原本的 touchend 就在新位置按左鍵（雙指＝右鍵）。拖曳、長按、按鈕都不碰。
+  // 不跳的情況（毒舌 7.5 必改）：
+  // - 點在游標附近（40px 內）：照舊按在游標上，先拖曳對準小目標再點的用法不被打掉。
+  // - 連點：上一下 500ms 內、離上一下 24px 內，沿用同一個位置，遠端才認得成雙擊。
   var tapCfg = { on: true };
-  var tap = null;
+  var tap = null, lastTap = null;
+  var TAP_MS = 480, NEAR_CURSOR = 40, DOUBLE_MS = 500, DOUBLE_PX = 24;
+  // 檢視器畫的觸控游標（#touchCursor，transform: translate3d(x, y) 相對於它的容器）在螢幕上的位置；沒顯示就回 null。
+  function cursorAt() {
+    var c = document.getElementById('touchCursor');
+    if (!c || c.hidden) return null;
+    var m = /translate3d\(\s*([-\d.]+)px\s*,\s*([-\d.]+)px/.exec(c.style.transform || '');
+    if (!m) return null;
+    var box = c.offsetParent || c.parentElement;
+    var r = box ? box.getBoundingClientRect() : { left: 0, top: 0 };
+    return { x: r.left + parseFloat(m[1]), y: r.top + parseFloat(m[2]) };
+  }
   function onControl(e) {
     var el = e.target;
     return !!(el && el.closest && el.closest('button,[role="slider"],[role="button"],input,textarea,#mouseDock'));
@@ -425,12 +439,19 @@ const String bridgeJs = r'''
     if (faking || !tap || e.touches.length) return;
     var t = tap;
     tap = null;
-    if (e.type !== 'touchend' || !tapCfg.on || t.moved || t.control || t.max > 2 || Date.now() - t.t > 400) return;
+    var now = Date.now();
+    if (e.type !== 'touchend' || !tapCfg.on || t.moved || t.control || t.max > 2 || now - t.t > TAP_MS) return;
     var x = 0, y = 0, n = 0;
     for (var k in t.starts) { x += t.starts[k].x; y += t.starts[k].y; n++; }
     var s = stage();
     if (!n || !s) return;
-    try { s.dispatchEvent(new MouseEvent('mousemove', { clientX: x / n, clientY: y / n, bubbles: true, cancelable: true })); } catch (err) {}
+    x /= n; y /= n;
+    var prev = lastTap;
+    lastTap = { x: x, y: y, t: now };
+    if (prev && now - prev.t < DOUBLE_MS && Math.hypot(x - prev.x, y - prev.y) < DOUBLE_PX) return;
+    var cur = cursorAt();
+    if (cur && Math.hypot(x - cur.x, y - cur.y) < NEAR_CURSOR) return;
+    try { s.dispatchEvent(new MouseEvent('mousemove', { clientX: x, clientY: y, bubbles: true, cancelable: true })); } catch (err) {}
   }
   window.addEventListener('touchend', tapEnd, { capture: true, passive: true });
   window.addEventListener('touchcancel', tapEnd, { capture: true, passive: true });
