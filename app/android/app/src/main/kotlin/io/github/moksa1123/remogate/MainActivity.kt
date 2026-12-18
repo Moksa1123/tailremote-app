@@ -4,6 +4,7 @@ package io.github.moksa1123.remogate
 import android.content.res.Configuration
 import android.graphics.Rect
 import android.os.Build
+import android.view.WindowManager
 import androidx.webkit.ProxyConfig
 import androidx.webkit.ProxyController
 import androidx.webkit.WebViewFeature
@@ -37,10 +38,18 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+        // 一鍵解鎖的登入密碼（UnlockVault.kt）。
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "remogate/vault").setMethodCallHandler(UnlockVault(this))
         // 連線畫面：有沒有接實體鍵盤（決定鍵盤列預設開關）、把手的返回手勢排除區（Android 10+）。
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "remogate/device").setMethodCallHandler { call, result ->
             when (call.method) {
                 "hasKeyboard" -> result.success(resources.configuration.keyboard == Configuration.KEYBOARD_QWERTY)
+                // 登入密碼設定頁：最近使用的 App 畫面與截圖都拍不到（第三階段補充 §9.6-4）。
+                "secure" -> {
+                    if (call.arguments == true) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                    else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                    result.success(true)
+                }
                 "exclude" -> {
                     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return@setMethodCallHandler result.success(false)
                     val d = resources.displayMetrics.density

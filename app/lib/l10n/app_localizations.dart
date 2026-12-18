@@ -96,13 +96,13 @@ abstract class L10n {
   /// App 名稱
   ///
   /// In zh, this message translates to:
-  /// **'RemoGate 遙控門'**
+  /// **'Moksa Remote'**
   String get appTitle;
 
   /// No description provided for @appBarTitle.
   ///
   /// In zh, this message translates to:
-  /// **'RemoGate'**
+  /// **'Moksa Remote'**
   String get appBarTitle;
 
   /// No description provided for @navComputers.
@@ -462,7 +462,7 @@ abstract class L10n {
   /// No description provided for @qrBody.
   ///
   /// In zh, this message translates to:
-  /// **'手機先打開 Tailscale，再用相機掃描；或在手機的 RemoGate 新增這個網址。'**
+  /// **'手機先打開 Tailscale，再用相機掃描；或在手機的 Moksa Remote 新增這個網址。'**
   String get qrBody;
 
   /// No description provided for @infoOs.
@@ -1194,7 +1194,7 @@ abstract class L10n {
   /// No description provided for @viewerFallbackSnack.
   ///
   /// In zh, this message translates to:
-  /// **'這台裝置找不到電腦名稱，RemoGate 改走備用路線連上（只影響 RemoGate）。'**
+  /// **'這台裝置找不到電腦名稱，Moksa Remote 改走備用路線連上（只影響 Moksa Remote）。'**
   String get viewerFallbackSnack;
 
   /// No description provided for @viewerMacroRunning.
@@ -1308,14 +1308,26 @@ abstract class L10n {
   /// No description provided for @keyTypeHint.
   ///
   /// In zh, this message translates to:
-  /// **'在這裡打字再送出（可用中文輸入法）'**
+  /// **'輸入文字'**
   String get keyTypeHint;
+
+  /// No description provided for @keyTypeHelp.
+  ///
+  /// In zh, this message translates to:
+  /// **'可用中文輸入法，按送出才會傳到電腦'**
+  String get keyTypeHelp;
 
   /// No description provided for @keyEnterAfter.
   ///
   /// In zh, this message translates to:
   /// **'送出後按 Enter'**
   String get keyEnterAfter;
+
+  /// No description provided for @keyEnterKey.
+  ///
+  /// In zh, this message translates to:
+  /// **'Enter（有文字會先送出）'**
+  String get keyEnterKey;
 
   /// No description provided for @keySendText.
   ///
@@ -1568,6 +1580,234 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'放大後：雙指一起拖可以移動畫面，捲動請用滑鼠鍵中間的滾輪。'**
   String get viewerZoomHint;
+
+  /// No description provided for @unlockAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'解鎖電腦'**
+  String get unlockAction;
+
+  /// No description provided for @unlockTyping.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在輸入密碼…'**
+  String get unlockTyping;
+
+  /// No description provided for @unlockConfirmTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'電腦畫面是登入畫面嗎？'**
+  String get unlockConfirmTitle;
+
+  /// No description provided for @unlockConfirmBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'已經叫醒電腦。請看一下上面的遠端畫面：出現密碼欄才按「輸入密碼」。電腦如果沒有鎖，密碼會被打進目前開著的視窗。'**
+  String get unlockConfirmBody;
+
+  /// No description provided for @unlockConfirmGo.
+  ///
+  /// In zh, this message translates to:
+  /// **'是，輸入密碼'**
+  String get unlockConfirmGo;
+
+  /// No description provided for @unlockAuthCancelled.
+  ///
+  /// In zh, this message translates to:
+  /// **'已取消，沒有送出任何按鍵'**
+  String get unlockAuthCancelled;
+
+  /// No description provided for @unlockMissing.
+  ///
+  /// In zh, this message translates to:
+  /// **'讀不到存的密碼（例如換過手機），請到這台電腦的「登入密碼」重新設定'**
+  String get unlockMissing;
+
+  /// No description provided for @unlockSent.
+  ///
+  /// In zh, this message translates to:
+  /// **'已送出密碼'**
+  String get unlockSent;
+
+  /// No description provided for @unlockStopped.
+  ///
+  /// In zh, this message translates to:
+  /// **'中途停下了，已放開所有按鍵'**
+  String get unlockStopped;
+
+  /// No description provided for @unlockNotReady.
+  ///
+  /// In zh, this message translates to:
+  /// **'連線畫面還沒準備好，沒有送出'**
+  String get unlockNotReady;
+
+  /// No description provided for @unlockCooldown.
+  ///
+  /// In zh, this message translates to:
+  /// **'剛送過密碼，請等幾秒再試'**
+  String get unlockCooldown;
+
+  /// No description provided for @unlockPromptTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'確認是你本人'**
+  String get unlockPromptTitle;
+
+  /// No description provided for @unlockPromptSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'要使用存在這支手機的電腦登入密碼'**
+  String get unlockPromptSubtitle;
+
+  /// No description provided for @unlockSettingsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'登入密碼'**
+  String get unlockSettingsTitle;
+
+  /// No description provided for @unlockSettingsIntro.
+  ///
+  /// In zh, this message translates to:
+  /// **'存好電腦的登入密碼後，電腦鎖定或進入螢幕保護程式時，在連線畫面的 ⋯ 按「解鎖電腦」，就會幫你打密碼。'**
+  String get unlockSettingsIntro;
+
+  /// No description provided for @unlockStatusSet.
+  ///
+  /// In zh, this message translates to:
+  /// **'已設定'**
+  String get unlockStatusSet;
+
+  /// No description provided for @unlockStatusUnset.
+  ///
+  /// In zh, this message translates to:
+  /// **'未設定'**
+  String get unlockStatusUnset;
+
+  /// No description provided for @unlockPasswordLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'電腦的登入密碼'**
+  String get unlockPasswordLabel;
+
+  /// No description provided for @unlockSave.
+  ///
+  /// In zh, this message translates to:
+  /// **'儲存'**
+  String get unlockSave;
+
+  /// No description provided for @unlockShowPassword.
+  ///
+  /// In zh, this message translates to:
+  /// **'顯示密碼'**
+  String get unlockShowPassword;
+
+  /// No description provided for @unlockHidePassword.
+  ///
+  /// In zh, this message translates to:
+  /// **'隱藏密碼'**
+  String get unlockHidePassword;
+
+  /// No description provided for @unlockSaved.
+  ///
+  /// In zh, this message translates to:
+  /// **'密碼已儲存'**
+  String get unlockSaved;
+
+  /// No description provided for @unlockForget.
+  ///
+  /// In zh, this message translates to:
+  /// **'刪除密碼'**
+  String get unlockForget;
+
+  /// No description provided for @unlockForgotten.
+  ///
+  /// In zh, this message translates to:
+  /// **'密碼已刪除'**
+  String get unlockForgotten;
+
+  /// No description provided for @unlockUnsupported.
+  ///
+  /// In zh, this message translates to:
+  /// **'只能用英文字母、數字和鍵盤上的符號（不支援中文等其他文字）'**
+  String get unlockUnsupported;
+
+  /// No description provided for @unlockNoScreenLock.
+  ///
+  /// In zh, this message translates to:
+  /// **'這支手機沒有設定螢幕鎖（PIN、圖形、密碼或指紋），不能存密碼。請先到手機設定加上螢幕鎖。'**
+  String get unlockNoScreenLock;
+
+  /// No description provided for @unlockCadTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'先送 Ctrl+Alt+Del'**
+  String get unlockCadTitle;
+
+  /// No description provided for @unlockCadDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'登入畫面要先按 Ctrl+Alt+Del 才會出現密碼欄時打開。推薦打開：電腦沒鎖時按到，也只會開啟安全選項畫面。'**
+  String get unlockCadDesc;
+
+  /// No description provided for @unlockNeedsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'使用前要先確認'**
+  String get unlockNeedsTitle;
+
+  /// No description provided for @unlockNeedsMac.
+  ///
+  /// In zh, this message translates to:
+  /// **'Mac：在 TailRemote 打開「Remote unlock」，並到 系統設定 › 一般 › 登入項目，允許 TailRemote 在背景執行。'**
+  String get unlockNeedsMac;
+
+  /// No description provided for @unlockNeedsWindows.
+  ///
+  /// In zh, this message translates to:
+  /// **'Windows：TailRemote 的 Remote Unlock 要開著（安裝時預設打開）。重開機後也想連得上，請在電腦上執行 tailscale set --unattended。'**
+  String get unlockNeedsWindows;
+
+  /// No description provided for @unlockNeedsCommon.
+  ///
+  /// In zh, this message translates to:
+  /// **'電腦的 Caps Lock 要關掉，鍵盤配置要是美式。電腦剛開機、還沒有人登入過時無法使用。'**
+  String get unlockNeedsCommon;
+
+  /// No description provided for @unlockSecurityNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'密碼加密存在這支手機，每次儲存或使用都要先驗證指紋、臉或手機密碼。刪除這台電腦時密碼會一起刪除。為了安全，Moksa Remote 不參與手機備份：換手機後，電腦清單和密碼都要重新設定。'**
+  String get unlockSecurityNote;
+
+  /// No description provided for @unlockScreenLockRemoved.
+  ///
+  /// In zh, this message translates to:
+  /// **'手機的螢幕鎖被拿掉了，存的密碼已經失效。請先加回螢幕鎖，再重新設定這台電腦的登入密碼。'**
+  String get unlockScreenLockRemoved;
+
+  /// No description provided for @unlockSetup.
+  ///
+  /// In zh, this message translates to:
+  /// **'設定解鎖密碼'**
+  String get unlockSetup;
+
+  /// No description provided for @unlockSaveCancelled.
+  ///
+  /// In zh, this message translates to:
+  /// **'已取消驗證，密碼沒有儲存'**
+  String get unlockSaveCancelled;
+
+  /// No description provided for @unlockSaveFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'儲存失敗：{reason}'**
+  String unlockSaveFailed(String reason);
+
+  /// No description provided for @unlockReadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'讀不到存的密碼，已清除，請重新設定（{reason}）'**
+  String unlockReadFailed(String reason);
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

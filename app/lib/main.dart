@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// RemoGate：TailRemote 的非官方連線 App（Android／macOS）。
+// Moksa Remote：TailRemote 的非官方連線 App（Android／macOS）。
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
@@ -266,7 +266,7 @@ class AboutPage extends StatelessWidget {
       const SizedBox(height: 8),
       Center(child: IconBadge(icon: Icons.sensor_door_outlined, size: 80)),
       const SizedBox(height: 12),
-      Center(child: Text('RemoGate 遙控門', style: theme.textTheme.headlineSmall)),
+      Center(child: Text('Moksa Remote', style: theme.textTheme.headlineSmall)),
       Center(child: Text('版本 $appVersion', style: theme.textTheme.bodySmall)),
       const SizedBox(height: 20),
       item(Icons.cast_connected, '這是什麼', 'TailRemote 的非官方連線 App：記住每台電腦的網址、一步步診斷為什麼連不上，'

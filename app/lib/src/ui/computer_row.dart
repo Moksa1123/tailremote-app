@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 電腦清單的一列（§3.2、§3.3）：最少 72dp、通用圖示、名稱、狀態；右側「⋯」更多動作。
 // 寬螢幕：點一下＝選取（左側 4dp 色條＋底色＋selected 語意），雙擊或 Enter＝連線，右鍵＝選單。
+import 'dart:io' show Platform;
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/gestures.dart' show PointerDeviceKind, kDoubleTapTimeout;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,7 +15,10 @@ import 'app_theme.dart';
 import 'status.dart';
 import 'tokens.dart';
 
-enum ComputerAction { connect, diagnose, qr, rename, delete }
+/// 一鍵解鎖第一期只做 Android（§9.4）。
+final bool isAndroidDevice = !kIsWeb && Platform.isAndroid;
+
+enum ComputerAction { connect, diagnose, qr, rename, delete, password }
 
 /// 通用圖示，不用商標 logo（§2.3）。
 IconData computerIcon(String? platform) => switch ((platform ?? '').toLowerCase()) {
@@ -108,6 +114,8 @@ class _ComputerRowState extends State<ComputerRow> {
       (ComputerAction.diagnose, Icons.troubleshoot_rounded, l.actionDiagnose),
       (ComputerAction.qr, Icons.qr_code_2_rounded, l.actionQr),
       (ComputerAction.rename, Icons.edit_rounded, l.actionRename),
+      // 登入密碼（一鍵解鎖，只限 Android）：放清單 ⋯，不用先進「診斷」才找得到。
+      if (isAndroidDevice) (ComputerAction.password, Icons.key_rounded, l.unlockSettingsTitle),
       (ComputerAction.delete, Icons.delete_outline_rounded, l.actionDelete),
     ];
 

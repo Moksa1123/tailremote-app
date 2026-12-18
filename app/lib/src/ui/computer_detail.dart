@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 電腦詳細（§3.4）：寬螢幕右欄，或手機上從「看原因」「⋯ › 診斷」進入的整頁。
 // 本頁唯一的實心按鈕是「連線」。
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -13,8 +14,9 @@ import 'status.dart';
 import 'text.dart';
 import 'tokens.dart';
 
+
 class ComputerDetail extends StatelessWidget {
-  const ComputerDetail({
+  ComputerDetail({
     super.key,
     required this.entry,
     required this.report,
@@ -24,7 +26,11 @@ class ComputerDetail extends StatelessWidget {
     required this.onDiagnose,
     required this.onAction,
     this.showName = true,
-  });
+    bool? showUnlock,
+  }) : showUnlock = showUnlock ?? isAndroidDevice;
+
+  /// 顯示「登入密碼」（一鍵解鎖第一期只做 Android）。
+  final bool showUnlock;
 
   final HostEntry entry;
   final ProbeReport? report;
@@ -142,6 +148,14 @@ class ComputerDetail extends StatelessWidget {
         Wrap(spacing: Space.s, runSpacing: Space.s, children: [
           OutlinedButton.icon(onPressed: () => onAction(ComputerAction.qr), icon: const Icon(Icons.qr_code_2_rounded), label: Text(l.actionQr)),
           OutlinedButton.icon(onPressed: () => onAction(ComputerAction.rename), icon: const Icon(Icons.edit_rounded), label: Text(l.actionRename)),
+          // 一鍵解鎖第一期只做 Android（§9.4）。
+          if (showUnlock)
+            OutlinedButton.icon(
+              key: const Key('detail-password'),
+              onPressed: () => onAction(ComputerAction.password),
+              icon: const Icon(Icons.key_rounded),
+              label: Text(l.unlockSettingsTitle),
+            ),
           OutlinedButton.icon(
             style: OutlinedButton.styleFrom(foregroundColor: c.error),
             onPressed: () => onAction(ComputerAction.delete),

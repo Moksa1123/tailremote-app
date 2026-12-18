@@ -2,7 +2,7 @@
   "name": "remogate",
   "version": "0.1.0",
   "private": true,
-  "description": "RemoGate 的命令列工具：連線診斷與機密掃描",
+  "description": "Moksa Remote 的命令列工具：連線診斷與機密掃描",
   "license": "AGPL-3.0-only",
   "type": "module",
   "engines": {

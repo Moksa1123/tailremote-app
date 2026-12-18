@@ -15,21 +15,32 @@ import 'package:remogate/src/ui/app_theme.dart';
 import 'package:remogate/src/ui/key_pill.dart';
 import 'package:remogate/src/ui/locale.dart';
 import 'package:remogate/src/ui/tokens.dart';
+import 'package:remogate/src/ui/unlock_flow.dart';
 import 'package:remogate/src/ui/viewer_shell.dart';
+import 'package:remogate/src/unlock.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'unlock_test.dart' show FakeSecretStore;
 
 class FakeRemoteInput implements RemoteInput {
   final strokes = <KeyStroke>[];
   final texts = <String>[];
 
+  /// 文字與按鍵混在一起的先後順序（例如「先送字、再按 Enter」）。
+  final order = <String>[];
+
   @override
   Future<bool> keys(List<KeyStroke> s) async {
     strokes.addAll(s);
+    order.addAll(s.map((k) => k.toString()));
     return true;
   }
 
   @override
   Future<bool> text(String t) async {
+    await Future<void>.delayed(const Duration(milliseconds: 20)); // 模擬 runJavaScript 比較慢：Enter 也不能搶先
     texts.add(t);
+    order.add('text:$t');
     return true;
   }
 
@@ -588,10 +599,84 @@ void main() {
       expect(find.text('修飾鍵只套用在鍵盤列上的按鍵；打字框送出的是純文字。'), findsOneWidget);
       await tester.enterText(find.byType(TextField), '你好 abc');
       await tester.tap(find.byTooltip('送出文字'));
-      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
       expect(input.texts, ['你好 abc']);
       expect(input.strokes, isEmpty);
     });
+
+    testWidgets('直式打字（§9.2-A/B）：頂列收起，畫面上只剩一顆鍵盤鈕，按它收起後頂列回來', (tester) async {
+      await open(tester);
+      expect(find.text('結束連線'), findsOneWidget);
+      await tester.tap(find.byTooltip('打字'));
+      await settle(tester);
+      expect(find.byType(TextField), findsOneWidget);
+      expect(find.text('結束連線'), findsNothing); // 頂列收起
+      expect(find.byIcon(Icons.keyboard_rounded), findsNothing); // 頂列那顆跟著不見
+      expect(find.byTooltip('收起鍵盤'), findsOneWidget); // 打字框左邊不再多一顆
+      await saveShot(tester, 'typing_portrait');
+      await tester.tap(find.byTooltip('收起鍵盤'));
+      await settle(tester);
+      expect(find.byType(TextField), findsNothing);
+      expect(find.text('結束連線'), findsOneWidget);
+    });
+
+    testWidgets('直式打字：系統返回把鍵盤收掉，打字框和頂列跟著復原（不卡在半開）', (tester) async {
+      await open(tester);
+      await tester.tap(find.byTooltip('打字'));
+      await settle(tester);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300 * 2.625);
+      await settle(tester);
+      tester.view.resetViewInsets();
+      await settle(tester);
+      expect(find.byType(TextField), findsNothing);
+      expect(find.text('結束連線'), findsOneWidget);
+    });
+
+    testWidgets('↵（§9.2-D）：沒字只按 Enter；有字先送字再按 Enter，順序不會反', (tester) async {
+      final input = await open(tester);
+      await tester.tap(find.byTooltip('打字'));
+      await settle(tester);
+      await tester.tap(find.byTooltip('Enter（有文字會先送出）'));
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(input.order, ['↓Enter', '↑Enter']);
+      input.order.clear();
+      await tester.enterText(find.byType(TextField), 'ls');
+      await tester.tap(find.byTooltip('Enter（有文字會先送出）'));
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(input.order, ['text:ls', '↓Enter', '↑Enter']);
+      expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
+      // 送出（手機鍵盤的送出鍵也一樣）：只送字、不按 Enter；空的不送
+      input.order.clear();
+      await tester.tap(find.byTooltip('送出文字'));
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(input.order, isEmpty);
+      await tester.enterText(find.byType(TextField), 'abc');
+      await tester.testTextInput.receiveAction(TextInputAction.send);
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(input.order, ['text:abc']);
+    });
+
+    for (final os in [HostOs.macos, HostOs.windows]) {
+      testWidgets('窄手機 320dp、字級 1.3、${os.name}：pill 與打字框不溢出，送出鈕完整在畫面內', (tester) async {
+        setSize(tester, const Size(320, 690));
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(harness(FakeRemoteInput(), keys: true, os: os, scale: 1.3));
+        await settle(tester);
+        if (os == HostOs.macos) {
+          expect(find.text('⌘'), findsNothing); // pill 不放符號（北鼻）
+          expect(find.text('Cmd'), findsOneWidget);
+          expect(find.text('Ctrl'), findsOneWidget);
+          expect(find.text('Opt'), findsOneWidget);
+        }
+        await tester.tap(find.byTooltip('打字'));
+        await settle(tester);
+        expect(tester.takeException(), isNull);
+        final send = tester.getRect(find.byTooltip('送出文字'));
+        expect(send.right, lessThanOrEqualTo(320 - Space.xs));
+        expect(tester.getRect(pill).height, KeyPill.barHeight);
+        await saveShot(tester, 'typing_320_${os.name}');
+      });
+    }
 
     group('方向盤', () {
       Finder up() => find.bySemanticsLabel('上方向鍵');
@@ -930,6 +1015,155 @@ void main() {
       await tester.tap(find.byTooltip('重新整理'));
       await tester.pump();
       expect(input.releasedGestures, greaterThan(n2));
+    });
+  });
+
+  group('一鍵解鎖（補充 §9.6）', () {
+    const host = 'https://studio.example.ts.net:7443';
+    late FakeSecretStore secrets;
+    late UnlockSettings settings;
+
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({});
+      resetUnlockCooldown();
+      secrets = FakeSecretStore();
+      settings = UnlockSettings(secrets: secrets);
+      await settings.save(host, 'aB!');
+    });
+
+    Future<FakeRemoteInput> open(WidgetTester tester, {HostOs os = HostOs.macos}) async {
+      setSize(tester, portrait);
+      addTearDown(tester.view.reset);
+      final input = FakeRemoteInput();
+      await tester.pumpWidget(harness(input, keys: true, os: os));
+      await settle(tester);
+      return input;
+    }
+
+    /// 按「解鎖」；confirm＝面板上按哪一顆（null＝不按，留給測試自己處理）。
+    Future<void> unlock(WidgetTester tester, {HostOs os = HostOs.macos, bool? confirm = true, Future<bool> Function()? valid}) async {
+      final ctx = _shell.currentContext!;
+      runUnlock(ctx, settings: settings, hostId: host, os: os, shell: _shell.currentState!, stillValid: valid ?? () async => true);
+      await settle(tester);
+      if (confirm == null) return;
+      expect(find.text('電腦畫面是登入畫面嗎？'), findsOneWidget);
+      await tester.tap(confirm ? find.byKey(const Key('unlock-go')) : find.text('取消'));
+      await settle(tester);
+      await tester.pump(const Duration(seconds: 1));
+      await settle(tester);
+    }
+
+    const wake = ['↓ShiftLeft{shift}', '↑ShiftLeft'];
+    const typed = [
+      '↓KeyA', '↑KeyA', //
+      '↓ShiftLeft{shift}', '↓KeyB{shift}', '↑KeyB{shift}', '↑ShiftLeft',
+      '↓ShiftLeft{shift}', '↓Digit1{shift}', '↑Digit1{shift}', '↑ShiftLeft',
+      '↓Enter', '↑Enter',
+    ];
+    const releaseAll = ['↑ControlLeft', '↑AltLeft', '↑ShiftLeft', '↑MetaLeft'];
+
+    testWidgets('兩段式：先只送 Shift 叫醒並問，確認＋驗證後逐鍵送密碼、Enter，最後放開所有鍵；不走文字通道', (tester) async {
+      final input = await open(tester);
+      await unlock(tester, confirm: null);
+      expect(input.log, wake); // 還沒確認：只有叫醒
+      expect(secrets.reads, 0); // 也還沒驗證
+      await tester.tap(find.byKey(const Key('unlock-go')));
+      await settle(tester);
+      await tester.pump(const Duration(seconds: 1));
+      await settle(tester);
+      expect(input.log, [...wake, ...typed, ...releaseAll]);
+      expect(input.texts, isEmpty);
+      expect(find.text('已送出密碼'), findsOneWidget);
+    });
+
+    testWidgets('面板按取消：只有叫醒的 Shift，不驗證、不送密碼', (tester) async {
+      final input = await open(tester);
+      await unlock(tester, confirm: false);
+      expect(input.log, wake);
+      expect(secrets.reads, 0);
+    });
+
+    testWidgets('驗證取消或失敗：叫醒之後什麼鍵都不送', (tester) async {
+      final input = await open(tester);
+      secrets.failWith = const UnlockAuthException();
+      await unlock(tester);
+      expect(input.log, wake);
+      expect(find.text('已取消，沒有送出任何按鍵'), findsOneWidget);
+    });
+
+    testWidgets('手機螢幕鎖被拿掉（金鑰作廢）：不送密碼、清掉、說明要先加回螢幕鎖', (tester) async {
+      final input = await open(tester);
+      secrets.failWith = const UnlockNoScreenLockException();
+      await unlock(tester);
+      expect(input.log, wake);
+      expect(find.textContaining('螢幕鎖被拿掉了'), findsOneWidget);
+      expect(await settings.hasPassword(host), isFalse);
+    });
+
+    testWidgets('連線畫面不是這台電腦（或 bridge 不在）：連叫醒都不送', (tester) async {
+      final input = await open(tester);
+      await unlock(tester, confirm: null, valid: () async => false);
+      expect(find.text('電腦畫面是登入畫面嗎？'), findsNothing);
+      expect(input.log, isEmpty);
+      expect(find.text('連線畫面還沒準備好，沒有送出'), findsOneWidget);
+    });
+
+    testWidgets('送到一半換頁或斷線：停下，Shift 不會卡住，所有鍵放開', (tester) async {
+      final input = await open(tester);
+      var checks = 0;
+      // 確認前 1 次＋前兩個字元各 1 次，第 3 個字元前變成不是這台電腦
+      await unlock(tester, valid: () async => ++checks <= 3);
+      expect(input.log, [...wake, ...typed.sublist(0, 6), ...releaseAll]);
+      expect(input.log.where((e) => e.contains('Enter')), isEmpty);
+      expect(find.text('中途停下了，已放開所有按鍵'), findsOneWidget);
+    });
+
+    testWidgets('送到一半 App 離開前景：停下並放開所有鍵', (tester) async {
+      final input = await open(tester);
+      var n = 0;
+      await unlock(tester, valid: () async {
+        if (++n == 3) tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+        return true;
+      });
+      expect(input.log.where((e) => e.contains('Enter')), isEmpty);
+      expect(input.log.sublist(input.log.length - 4), releaseAll);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    });
+
+    testWidgets('送出期間擋住畫面觸控與打字；送完恢復', (tester) async {
+      await open(tester);
+      final ctx = _shell.currentContext!;
+      runUnlock(ctx, settings: settings, hostId: host, os: HostOs.macos, shell: _shell.currentState!, stillValid: () async => true);
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('unlock-go')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 10));
+      expect(_shell.currentState!.unlocking, isTrue);
+      expect(find.text('正在輸入密碼…'), findsOneWidget);
+      expect(
+        tester.widgetList<AbsorbPointer>(find.byType(AbsorbPointer)).any((a) => a.absorbing),
+        isTrue,
+      );
+      await tester.pump(const Duration(seconds: 1));
+      await settle(tester);
+      expect(_shell.currentState!.unlocking, isFalse);
+      expect(find.text('正在輸入密碼…'), findsNothing);
+    });
+
+    testWidgets('送完 5 秒內再按：不叫醒、不送，提示等一下', (tester) async {
+      final input = await open(tester);
+      await unlock(tester);
+      final n = input.log.length;
+      await unlock(tester, confirm: null);
+      expect(input.log.length, n);
+      expect(find.text('剛送過密碼，請等幾秒再試'), findsOneWidget);
+    });
+
+    testWidgets('Windows 選了先送 Ctrl+Alt+Del：叫醒改送它', (tester) async {
+      await settings.setSendCad(host, true);
+      final input = await open(tester, os: HostOs.windows);
+      await unlock(tester, os: HostOs.windows, confirm: false);
+      expect(input.strokes.map((s) => '${s.down ? '↓' : '↑'}${s.code}'), ['↓ControlLeft', '↓AltLeft', '↓Delete', '↑Delete', '↑AltLeft', '↑ControlLeft']);
     });
   });
 

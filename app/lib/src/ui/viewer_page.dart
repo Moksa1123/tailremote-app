@@ -22,8 +22,11 @@ import '../remote_input.dart';
 import '../remote_keys.dart';
 import '../shortcut_sheet.dart';
 import '../store.dart';
+import '../unlock.dart';
 import 'mouse_settings_page.dart';
 import 'tokens.dart';
+import 'unlock_flow.dart';
+import 'unlock_settings_page.dart';
 import 'viewer_shell.dart';
 
 enum OrientationLock { auto, portrait, landscape }
@@ -178,7 +181,19 @@ class _ViewerPageState extends State<ViewerPage> {
     _input = WebRemoteInput(controller, onNotReady: _notReady);
     _load(origin);
     _reloadMacros();
+    if (Platform.isAndroid) {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        if (!mounted) return;
+        final s = unlockSettingsFor(context);
+        _unlockSettings = s;
+        final has = await s.hasPassword(widget.entry.id);
+        if (mounted) setState(() => _hasPassword = has);
+      });
+    }
   }
+
+  UnlockSettings? _unlockSettings;
+  bool _hasPassword = false;
 
   /// Android 上若系統查不到電腦名稱、MagicDNS 查得到，先開備用路線再載入。
   Future<void> _load(Uri origin) async {
@@ -302,7 +317,7 @@ class _ViewerPageState extends State<ViewerPage> {
       }
       final home = Platform.environment['HOME'] ?? '';
       final ts = DateTime.now().toIso8601String().replaceAll(RegExp(r'[:.]'), '-').substring(0, 19);
-      final name = 'RemoGate-$ts.png';
+      final name = 'MoksaRemote-$ts.png';
       await File('$home/Downloads/$name').writeAsBytes(base64Decode(b64));
       messenger.showSnackBar(SnackBar(content: Text(l.viewerCaptureSaved(name))));
     } catch (_) {
@@ -325,7 +340,44 @@ class _ViewerPageState extends State<ViewerPage> {
     _device.invokeMethod('exclude', rects).catchError((_) {});
   }
 
+  /// 送密碼前、每個字元前都檢查：網址還是這台電腦、bridge 還在（§9.6-2）。
+  Future<bool> _targetOk() async {
+    try {
+      final o = widget.entry.viewerUri;
+      final u = Uri.tryParse(await _controller.currentUrl() ?? '');
+      if (u == null || u.scheme != o.scheme || u.host != o.host || u.port != o.port || _error != null) return false;
+      final r = await _controller.runJavaScriptReturningResult('window.__remogate&&window.__remogate.ready()?1:0');
+      return r == 1 || r == true || r.toString() == '1';
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> _unlockNow() async {
+    final shell = _shell.currentState;
+    if (shell == null || _unlockSettings == null) return;
+    await runUnlock(context, settings: _unlockSettings!, hostId: widget.entry.id, os: _os, shell: shell, stillValid: _targetOk);
+    // 密碼讀不出來或螢幕鎖被拿掉時已清掉：選單換回「設定解鎖密碼」。
+    final has = await _unlockSettings!.hasPassword(widget.entry.id);
+    if (mounted) setState(() => _hasPassword = has);
+  }
+
+  Future<void> _setupUnlock() async {
+    final s = _unlockSettings;
+    if (s == null) return;
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => UnlockSettingsPage(hostId: widget.entry.id, name: widget.entry.name, os: _os, settings: s),
+    ));
+    final has = await s.hasPassword(widget.entry.id);
+    if (mounted) setState(() => _hasPassword = has);
+  }
+
   List<ViewerMenuItem> _menuItems(L10n l) => [
+        // 存了密碼＝「解鎖電腦」；還沒存＝「設定解鎖密碼」（入口不要藏在診斷頁裡）。
+        if (_hasPassword)
+          ViewerMenuItem(Icons.lock_open_rounded, l.unlockAction, _unlockNow)
+        else if (_unlockSettings != null)
+          ViewerMenuItem(Icons.key_rounded, l.unlockSetup, _setupUnlock),
         if (_isMobile)
           ViewerMenuItem(Icons.mouse_outlined, l.mouseSettingsTitle,
               () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MouseSettingsPage()))),

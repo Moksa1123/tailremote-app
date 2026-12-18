@@ -18,6 +18,7 @@ import '../../l10n/app_localizations.dart';
 import '../mouse_settings.dart';
 import '../remote_input.dart';
 import '../remote_keys.dart';
+import '../unlock.dart';
 import 'app_theme.dart';
 import 'key_bar.dart';
 import 'key_pill.dart';
@@ -151,6 +152,8 @@ class ViewerShellState extends State<ViewerShell> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    // 送密碼中只要離開前景（含拉下通知列）就停。
+    if (state != AppLifecycleState.resumed) _abortUnlock = true;
     if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
       releaseKeys();
       _stopRepeat.value++;
@@ -216,6 +219,36 @@ class ViewerShellState extends State<ViewerShell> with WidgetsBindingObserver {
   }
 
   Future<void> sendCombo(KeyCombo c) => widget.input.keys(strokesFor(c));
+
+  /// 正在送密碼（§9.6-2）：擋住畫面觸控與打字，免得手指的操作插在密碼按鍵中間。
+  bool _unlocking = false, _abortUnlock = false;
+  bool get unlocking => _unlocking;
+
+  /// 逐鍵送密碼，最後按 Enter。每個字元送之前都問 [stillValid]（網址還是這台電腦、bridge 還在）；
+  /// 進背景、換頁、斷線就停下。不管怎麼結束都放開所有修飾鍵（含 Shift）。回傳 true＝全部送完。
+  Future<bool> typePassword(String pw, {required Future<bool> Function() stillValid, Duration gap = const Duration(milliseconds: 30)}) async {
+    if (_unlocking) return false;
+    if (_typing) _closeTyping();
+    setState(() {
+      _unlocking = true;
+      _abortUnlock = false;
+    });
+    try {
+      Future<bool> go() async => !_abortUnlock && mounted && await stillValid();
+      for (final ch in pw.split('')) {
+        if (!await go()) return false;
+        if (!await widget.input.keys(charStrokes(ch))) return false;
+        await Future<void>.delayed(gap);
+      }
+      if (!await go()) return false;
+      return await widget.input.keys(strokesFor(const KeyCombo('Enter')));
+    } catch (_) {
+      return false;
+    } finally {
+      await releaseKeys();
+      if (mounted) setState(() => _unlocking = false);
+    }
+  }
 
   Future<bool> _sendText(String text, {required bool enter}) async {
     if (text.isNotEmpty && !await widget.input.text(text)) return false;
@@ -552,8 +585,9 @@ class ViewerShellState extends State<ViewerShell> with WidgetsBindingObserver {
       onShortcuts: widget.onShortcuts,
       dpadOpen: _dpad,
       onDpad: toggleDpad,
-      onKeyboard: _openTyping,
+      onKeyboard: _typing ? _closeTyping : _openTyping,
       onMore: _more,
+      typing: _typing,
     );
     Widget bottomPill() => Padding(
       padding: EdgeInsets.fromLTRB(
@@ -564,7 +598,8 @@ class ViewerShellState extends State<ViewerShell> with WidgetsBindingObserver {
       ),
       child: pill(Axis.horizontal),
     );
-    final composer = Composer(onText: _sendText, onClose: _closeTyping, modifiers: modifiers);
+    // 直式有 pill 的 ⌨ 可以收，打字框就不放收起鈕（§9.2-B）。
+    final composer = Composer(onText: _sendText, onClose: _closeTyping, modifiers: modifiers, showClose: !(portrait && _showKeys));
 
     final Widget body;
     if (!_phone) {
@@ -578,7 +613,8 @@ class ViewerShellState extends State<ViewerShell> with WidgetsBindingObserver {
     } else if (portrait) {
       body = Column(
         children: [
-          _portraitBar(context),
+          // 打字時收起頂列，把高度還給遠端畫面（§9.2-A）；收鍵盤後回來。
+          if (_typing) SizedBox(height: mq.viewPadding.top) else _portraitBar(context),
           Expanded(child: stage),
           if (_typing) composer,
           if (_showKeys) bottomPill(),
@@ -633,7 +669,29 @@ class ViewerShellState extends State<ViewerShell> with WidgetsBindingObserver {
           _end();
         }
       },
-      child: Scaffold(backgroundColor: Colors.black, resizeToAvoidBottomInset: true, body: body),
+      child: Scaffold(
+        backgroundColor: Colors.black,
+        resizeToAvoidBottomInset: true,
+        // 樹的結構固定（只切換 absorbing），送密碼前後 WebView 不會被重建。
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            AbsorbPointer(absorbing: _unlocking, child: ExcludeFocus(excluding: _unlocking, child: body)),
+            if (_unlocking) ...[
+              const ModalBarrier(dismissible: false, color: Color(0x59000000)),
+              Center(
+                child: Semantics(
+                  liveRegion: true,
+                  child: Chip(
+                    avatar: const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+                    label: Text(l.unlockTyping),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }

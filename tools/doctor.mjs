@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// RemoGate doctor：在「看畫面的那台電腦」上檢查為什麼連不到 TailRemote 主機。
+// Moksa Remote doctor：在「看畫面的那台電腦」上檢查為什麼連不到 TailRemote 主機。
 // 只讀不寫：不改 DNS、不改 Tailscale、不改主機設定，只送 DNS 查詢和幾個 HTTPS GET。
 //
 // 用法：

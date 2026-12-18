@@ -68,6 +68,9 @@ String modName(Mod m, HostOs? os) => switch (m) {
   },
 };
 
+/// Mac 修飾鍵在 pill 裡顯示的文字（不用 ⌃⌥⌘ 符號）。
+const macModCaption = {Mod.ctrl: 'Ctrl', Mod.alt: 'Opt', Mod.shift: 'Shift', Mod.meta: 'Cmd'};
+
 /// 報讀用的完整名稱（符號鍵不能只念符號）。
 String modSpoken(Mod m, HostOs? os) => switch (m) {
   Mod.ctrl => 'Control',
@@ -343,7 +346,9 @@ class _ModKeyState extends State<ModKey> {
       listenable: widget.modifiers,
       builder: (context, _) {
         final s = widget.modifiers.of(widget.mod);
-        Widget text = ExcludeSemantics(child: Text(modName(widget.mod, widget.os))); // 報讀念完整名稱
+        // Mac 的 ⌃⌥⌘ 很多人不認得，⌃ 又小得像 ^：pill 裡改成純文字 Ctrl／Opt／Cmd，跟 Windows 一樣（北鼻：符號不用）。
+        final label = (widget.compact && widget.os == HostOs.macos ? macModCaption[widget.mod] : null) ?? modName(widget.mod, widget.os);
+        Widget text = ExcludeSemantics(child: Text(label)); // 報讀念完整名稱
         if (widget.compact) text = FittedBox(fit: BoxFit.scaleDown, child: text);
         const size = Size(Sizes.touchTarget, Sizes.touchTarget);
         final pad = EdgeInsets.symmetric(horizontal: widget.compact ? Space.xs : Space.m);
