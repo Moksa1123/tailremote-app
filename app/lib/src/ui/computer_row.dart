@@ -12,7 +12,7 @@ import 'app_theme.dart';
 import 'status.dart';
 import 'tokens.dart';
 
-enum ComputerAction { connect, diagnose, qr, rename, delete }
+enum ComputerAction { connect, diagnose, qr, rename, delete, password }
 
 /// 通用圖示，不用商標 logo（§2.3）。
 IconData computerIcon(String? platform) => switch ((platform ?? '').toLowerCase()) {

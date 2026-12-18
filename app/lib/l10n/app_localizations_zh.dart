@@ -832,4 +832,111 @@ class L10nZh extends L10n {
 
   @override
   String get viewerZoomHint => '放大後：雙指一起拖可以移動畫面，捲動請用滑鼠鍵中間的滾輪。';
+
+  @override
+  String get unlockAction => '解鎖電腦';
+
+  @override
+  String get unlockTyping => '正在輸入密碼…';
+
+  @override
+  String get unlockConfirmTitle => '電腦畫面是登入畫面嗎？';
+
+  @override
+  String get unlockConfirmBody =>
+      '已經叫醒電腦。請看一下上面的遠端畫面：出現密碼欄才按「輸入密碼」。電腦如果沒有鎖，密碼會被打進目前開著的視窗。';
+
+  @override
+  String get unlockConfirmGo => '是，輸入密碼';
+
+  @override
+  String get unlockAuthCancelled => '已取消，沒有送出任何按鍵';
+
+  @override
+  String get unlockMissing => '讀不到存的密碼（例如換過手機），請到這台電腦的「登入密碼」重新設定';
+
+  @override
+  String get unlockSent => '已送出密碼';
+
+  @override
+  String get unlockStopped => '中途停下了，已放開所有按鍵';
+
+  @override
+  String get unlockNotReady => '連線畫面還沒準備好，沒有送出';
+
+  @override
+  String get unlockCooldown => '剛送過密碼，請等幾秒再試';
+
+  @override
+  String get unlockPromptTitle => '確認是你本人';
+
+  @override
+  String get unlockPromptSubtitle => '要使用存在這支手機的電腦登入密碼';
+
+  @override
+  String get unlockSettingsTitle => '登入密碼';
+
+  @override
+  String get unlockSettingsIntro =>
+      '存好電腦的登入密碼後，電腦鎖定或進入螢幕保護程式時，在連線畫面的 ⋯ 按「解鎖電腦」，就會幫你打密碼。';
+
+  @override
+  String get unlockStatusSet => '已設定';
+
+  @override
+  String get unlockStatusUnset => '未設定';
+
+  @override
+  String get unlockPasswordLabel => '電腦的登入密碼';
+
+  @override
+  String get unlockSave => '儲存';
+
+  @override
+  String get unlockShowPassword => '顯示密碼';
+
+  @override
+  String get unlockHidePassword => '隱藏密碼';
+
+  @override
+  String get unlockSaved => '密碼已儲存';
+
+  @override
+  String get unlockForget => '刪除密碼';
+
+  @override
+  String get unlockForgotten => '密碼已刪除';
+
+  @override
+  String get unlockUnsupported => '只能用英文字母、數字和鍵盤上的符號（不支援中文等其他文字）';
+
+  @override
+  String get unlockNoScreenLock =>
+      '這支手機沒有設定螢幕鎖（PIN、圖形、密碼或指紋），不能存密碼。請先到手機設定加上螢幕鎖。';
+
+  @override
+  String get unlockCadTitle => '先送 Ctrl+Alt+Del';
+
+  @override
+  String get unlockCadDesc =>
+      '登入畫面要先按 Ctrl+Alt+Del 才會出現密碼欄時打開。推薦打開：電腦沒鎖時按到，也只會開啟安全選項畫面。';
+
+  @override
+  String get unlockNeedsTitle => '使用前要先確認';
+
+  @override
+  String get unlockNeedsMac =>
+      'Mac：在 TailRemote 打開「Remote unlock」，並到 系統設定 › 一般 › 登入項目，允許 TailRemote 在背景執行。';
+
+  @override
+  String get unlockNeedsWindows =>
+      'Windows：TailRemote 的 Remote Unlock 要開著（安裝時預設打開）。重開機後也想連得上，請在電腦上執行 tailscale set --unattended。';
+
+  @override
+  String get unlockNeedsCommon =>
+      '電腦的 Caps Lock 要關掉，鍵盤配置要是美式。電腦剛開機、還沒有人登入過時無法使用。';
+
+  @override
+  String get unlockSecurityNote =>
+      '密碼加密存在這支手機，每次儲存或使用都要先驗證指紋、臉或手機密碼。刪除這台電腦時密碼會一起刪除。';
 }
