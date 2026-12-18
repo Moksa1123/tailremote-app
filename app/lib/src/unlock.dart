@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 一鍵解鎖（第三階段補充 §9.4、§9.6）：電腦的登入密碼加密存在手機，按「解鎖」→ 確認是登入畫面 → 驗證 → 逐鍵送出。
 //
-// - 密碼用 flutter_secure_storage 的 AndroidOptions.biometric 存：AES-GCM，金鑰在 Android Keystore，
-//   產生時 setUserAuthenticationRequired(true)（enforceBiometrics），每次讀寫都要重新驗證（requireBiometricsPerOperation），
-//   指紋、臉或手機 PIN 都可以。金鑰跟著驗證走，不是只在畫面上擋一道。
+// - 密碼由 Android 端的 UnlockVault.kt 保管：AES-256-GCM，金鑰在 Android Keystore，
+//   setUserAuthenticationRequired(true)、每次加解密都要重新驗證，指紋、臉或手機 PIN 都可以。金鑰跟著驗證走，不是只在畫面上擋一道。
+//   驗證視窗用目前的 Activity 叫出（flutter_secure_storage 用 application context，ASUS 手機上視窗不出現）。
 // - 「這台有沒有存密碼」另外記在 SharedPreferences（不含密碼），查詢時不用驗證。
 // - 逐鍵送 key 事件（美式鍵位＋Shift），不走 text：登入畫面收不收得到 Unicode 文字，TailRemote 原始碼看不出來（§9.3）。
 // - 密碼不寫 log，也不放進例外訊息。
-import 'package:flutter/services.dart' show PlatformException;
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter/services.dart' show MethodChannel, PlatformException;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'remote_input.dart';
@@ -91,69 +90,61 @@ class UnlockStorageException implements Exception {
 /// 錯誤訊息只留第一行、遮掉 key（含電腦位址），最多 160 字。
 String storageReason(Object e, String hostId) {
   var m = e is PlatformException ? (e.message ?? e.code) : '$e';
-  m = m.split('\n').first.replaceAll('pw:$hostId', '(key)').replaceAll(hostId, '(host)');
+  m = m.split('\n').first.replaceAll(hostId, '(host)');
   return m.length > 160 ? '${m.substring(0, 160)}…' : m;
 }
 
-/// 把套件丟出的錯誤分類；訊息裡只有錯誤原因，沒有密碼。
-/// 套件的 PlatformException.code 一律是 "Exception encountered"，只能看 message 開頭（11.2.0 原始碼）：
-/// - "BIOMETRIC_UNAVAILABLE: …"：手機沒設螢幕鎖（產生金鑰時）
-/// - "Biometric authentication error [碼]: …"：BiometricPrompt 的 onAuthenticationError（取消、太多次失敗）
-/// 其他（例如拿掉螢幕鎖後金鑰作廢、資料壞掉）一律回 null＝當成讀不出來，讓使用者重設，不會一直誤報「已取消」。
-Exception? classifyStorageError(Object e) {
-  final m = e is PlatformException ? (e.message ?? '') : '$e';
-  if (m.startsWith('BIOMETRIC_UNAVAILABLE')) return const UnlockNoScreenLockException();
-  if (m.startsWith('Biometric authentication error')) return const UnlockAuthException();
-  return null;
+/// 把 UnlockVault 的錯誤碼分類（錯誤訊息裡沒有密碼）：
+/// NO_SCREEN_LOCK／UNSUPPORTED → 不能用；AUTH → 使用者取消；其他（INVALIDATED、ERROR）→ 存取失敗，原因照實顯示。
+Exception classifyVaultError(Object e, String hostId) {
+  if (e is PlatformException) {
+    switch (e.code) {
+      case 'NO_SCREEN_LOCK':
+        return const UnlockNoScreenLockException();
+      case 'AUTH':
+        return const UnlockAuthException();
+    }
+    return UnlockStorageException('${e.code}: ${storageReason(e, hostId)}');
+  }
+  return UnlockStorageException(storageReason(e, hostId));
 }
 
-class SecureSecretStore implements SecretStore {
-  SecureSecretStore({String? title, String? subtitle, String? cancel})
-    : _storage = FlutterSecureStorage(
-        aOptions: AndroidOptions.biometric(
-          enforceBiometrics: true,
-          requireBiometricsPerOperation: true,
-          storageNamespace: 'remogate_unlock',
-          biometricPromptTitle: title,
-          biometricPromptSubtitle: subtitle,
-          biometricPromptNegativeButton: cancel,
-        ),
-      );
+class NativeSecretStore implements SecretStore {
+  NativeSecretStore({required this.title, required this.subtitle, required this.cancel});
 
-  final FlutterSecureStorage _storage;
+  final String title, subtitle, cancel;
+  static const _channel = MethodChannel('remogate/vault');
 
-  static String _key(String hostId) => 'pw:$hostId';
+  Map<String, Object> _args(String hostId) => {'id': hostId, 'title': title, 'subtitle': subtitle, 'cancel': cancel};
 
   @override
   Future<String?> read(String hostId) async {
     try {
-      return await _storage.read(key: _key(hostId));
+      return await _channel.invokeMethod<String>('read', _args(hostId));
     } catch (e) {
-      // 驗證取消／失敗照實丟出；其他錯誤（例如換手機後金鑰不在）當成沒存。
-      throw classifyStorageError(e) ?? UnlockStorageException(storageReason(e, hostId));
+      throw classifyVaultError(e, hostId);
     }
   }
 
   @override
   Future<void> write(String hostId, String password) async {
     try {
-      await _storage.write(key: _key(hostId), value: password);
+      await _channel.invokeMethod<bool>('write', {..._args(hostId), 'pw': password});
     } catch (e) {
-      throw classifyStorageError(e) ?? UnlockStorageException(storageReason(e, hostId));
+      throw classifyVaultError(e, hostId);
     }
   }
 
   @override
   Future<void> delete(String hostId) async {
     try {
-      await _storage.delete(key: _key(hostId));
+      await _channel.invokeMethod<void>('delete', {'id': hostId});
     } catch (_) {}
   }
 }
 
-/// 每台電腦的解鎖設定（不含密碼）：有沒有存密碼、Windows 要不要先送 Ctrl+Alt+Del。
 class UnlockSettings {
-  UnlockSettings({SecretStore? secrets}) : secrets = secrets ?? SecureSecretStore();
+  UnlockSettings({SecretStore? secrets}) : secrets = secrets ?? NativeSecretStore(title: '', subtitle: '', cancel: '');
 
   final SecretStore secrets;
 

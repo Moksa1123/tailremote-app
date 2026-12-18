@@ -58,19 +58,21 @@ void main() {
     });
   });
 
-  test('套件錯誤分類只看訊息開頭：取消／沒螢幕鎖／其他（金鑰作廢等）', () {
-    PlatformException p(String m) => PlatformException(code: 'Exception encountered', message: m);
-    expect(classifyStorageError(p('Biometric authentication error [10]: Authentication canceled by user.')), isA<UnlockAuthException>());
-    expect(classifyStorageError(p('BIOMETRIC_UNAVAILABLE: Biometric enforcement enabled but device has no PIN')), isA<UnlockNoScreenLockException>());
-    // 訊息中間出現 authentication 字樣也不能當成「取消」，不然永遠走不到「重設」
-    expect(classifyStorageError(p('Key permanently invalidated: user authentication required')), isNull);
-    expect(classifyStorageError(p('Failed to decrypt existing data with saved cipher for key: x')), isNull);
+  test('原生保管的錯誤碼分類：沒螢幕鎖／取消／其他照實帶原因', () {
+    PlatformException p(String code, String m) => PlatformException(code: code, message: m);
+    expect(classifyVaultError(p('NO_SCREEN_LOCK', 'device has no screen lock'), id), isA<UnlockNoScreenLockException>());
+    expect(classifyVaultError(p('AUTH', '[10] canceled'), id), isA<UnlockAuthException>());
+    final inv = classifyVaultError(p('INVALIDATED', 'key invalidated'), id);
+    expect(inv, isA<UnlockStorageException>());
+    expect('$inv', 'INVALIDATED: key invalidated');
+    // 驗證被鎖定等非取消錯誤：不能說成「已取消」，要讓使用者看到原因
+    expect('${classifyVaultError(p('ERROR', '[7] Too many attempts'), id)}', 'ERROR: [7] Too many attempts');
   });
 
   test('失敗原因：只留第一行、遮掉電腦位址', () {
-    final e = PlatformException(code: 'Exception encountered', message: 'Failed to encrypt data with current cipher for key: pw:$id\nstack…');
+    final e = PlatformException(code: 'ERROR', message: 'IllegalStateException: bad state for $id\nstack…');
     final r = storageReason(e, id);
-    expect(r, 'Failed to encrypt data with current cipher for key: (key)');
+    expect(r, 'IllegalStateException: bad state for (host)');
     expect(r, isNot(contains('example')));
   });
 

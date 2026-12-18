@@ -38,6 +38,8 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+        // 一鍵解鎖的登入密碼（UnlockVault.kt）。
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "remogate/vault").setMethodCallHandler(UnlockVault(this))
         // 連線畫面：有沒有接實體鍵盤（決定鍵盤列預設開關）、把手的返回手勢排除區（Android 10+）。
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "remogate/device").setMethodCallHandler { call, result ->
             when (call.method) {

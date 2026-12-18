@@ -15,7 +15,7 @@ import 'tokens.dart';
 UnlockSettings unlockSettingsFor(BuildContext context) {
   final l = L10n.of(context);
   return UnlockSettings(
-    secrets: SecureSecretStore(title: l.unlockPromptTitle, subtitle: l.unlockPromptSubtitle, cancel: l.actionCancel),
+    secrets: NativeSecretStore(title: l.unlockPromptTitle, subtitle: l.unlockPromptSubtitle, cancel: l.actionCancel),
   );
 }
 
