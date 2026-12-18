@@ -44,7 +44,7 @@
 
 **Android**：到 [Releases](https://github.com/Moksa1123/tailremote-app/releases/latest) 下載最新的 `.apk`，在手機上打開安裝。要允許「安裝不明來源的 App」。
 
-**macOS**：到 [Releases](https://github.com/Moksa1123/tailremote-app/releases/latest) 下載 `-macos.zip` 解壓縮（Apple 晶片和 Intel 都能用）。沒有經過 Apple 公證，第一次打開後要到 系統設定 › 隱私權與安全性 按「強制打開」。一鍵解鎖目前只有 Android 版。
+**macOS**：到 [Releases](https://github.com/Moksa1123/tailremote-app/releases/latest) 下載 `-macos.zip` 解壓縮（Apple 晶片和 Intel 都能用）。已經過 Apple 簽章與公證，可以直接打開。一鍵解鎖目前只有 Android 版。
 
 ## 開始使用
 

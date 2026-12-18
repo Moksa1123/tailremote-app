@@ -44,7 +44,7 @@
 
 **Android**: download the latest `.apk` from [Releases](https://github.com/Moksa1123/tailremote-app/releases/latest) and open it on your phone. You'll need to allow installing apps from unknown sources.
 
-**macOS**: download the `-macos.zip` from [Releases](https://github.com/Moksa1123/tailremote-app/releases/latest) and unzip it (Apple silicon and Intel). It isn't notarized: the first time, open it, then go to System Settings › Privacy & Security and click "Open Anyway". One-tap unlock is Android-only for now.
+**macOS**: download the `-macos.zip` from [Releases](https://github.com/Moksa1123/tailremote-app/releases/latest) and unzip it (Apple silicon and Intel). It is signed and notarized by Apple, so it opens normally. One-tap unlock is Android-only for now.
 
 ## Getting started
 

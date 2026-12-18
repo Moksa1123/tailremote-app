@@ -44,7 +44,7 @@
 
 **Android**：[Releases](https://github.com/Moksa1123/tailremote-app/releases/latest) から最新の `.apk` をダウンロードし、スマホで開いてインストールします。「提供元不明のアプリ」を許可する必要があります。
 
-**macOS**：[Releases](https://github.com/Moksa1123/tailremote-app/releases/latest) から `-macos.zip` をダウンロードして展開します（Apple シリコン・Intel 両対応）。Apple の公証を受けていないため、初回は一度開いてから システム設定 › プライバシーとセキュリティ で「このまま開く」を押してください。ワンタップ解除は現在 Android 版のみです。
+**macOS**：[Releases](https://github.com/Moksa1123/tailremote-app/releases/latest) から `-macos.zip` をダウンロードして展開します（Apple シリコン・Intel 両対応）。Apple の署名と公証を受けているので、そのまま開けます。ワンタップ解除は現在 Android 版のみです。
 
 ## 使い始める
 
