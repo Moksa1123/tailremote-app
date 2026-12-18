@@ -23,6 +23,7 @@ import '../remote_keys.dart';
 import '../shortcut_sheet.dart';
 import '../store.dart';
 import '../unlock.dart';
+import 'computer_row.dart' show unlockAvailable;
 import 'mouse_settings_page.dart';
 import 'tokens.dart';
 import 'unlock_flow.dart';
@@ -114,7 +115,7 @@ class _ViewerPageState extends State<ViewerPage> {
   void initState() {
     super.initState();
     if (_isMobile) SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-    if (Platform.isAndroid) {
+    if (_isMobile) {
       _device.invokeMethod<bool>('hasKeyboard').then((v) {
         if (mounted && v != null) setState(() => _hardwareKeyboard = v);
       }).catchError((_) {});
@@ -181,7 +182,7 @@ class _ViewerPageState extends State<ViewerPage> {
     _input = WebRemoteInput(controller, onNotReady: _notReady);
     _load(origin);
     _reloadMacros();
-    if (Platform.isAndroid) {
+    if (unlockAvailable) {
       WidgetsBinding.instance.addPostFrameCallback((_) async {
         if (!mounted) return;
         final s = unlockSettingsFor(context);

@@ -15,8 +15,8 @@ import 'app_theme.dart';
 import 'status.dart';
 import 'tokens.dart';
 
-/// 一鍵解鎖第一期只做 Android（§9.4）。
-final bool isAndroidDevice = !kIsWeb && Platform.isAndroid;
+/// 一鍵解鎖：Android（Keystore）與 iPhone（鑰匙圈）。
+final bool unlockAvailable = !kIsWeb && (Platform.isAndroid || Platform.isIOS);
 
 enum ComputerAction { connect, diagnose, qr, rename, delete, password }
 
@@ -115,7 +115,7 @@ class _ComputerRowState extends State<ComputerRow> {
       (ComputerAction.qr, Icons.qr_code_2_rounded, l.actionQr),
       (ComputerAction.rename, Icons.edit_rounded, l.actionRename),
       // 登入密碼（一鍵解鎖，只限 Android）：放清單 ⋯，不用先進「診斷」才找得到。
-      if (isAndroidDevice) (ComputerAction.password, Icons.key_rounded, l.unlockSettingsTitle),
+      if (unlockAvailable) (ComputerAction.password, Icons.key_rounded, l.unlockSettingsTitle),
       (ComputerAction.delete, Icons.delete_outline_rounded, l.actionDelete),
     ];
 
