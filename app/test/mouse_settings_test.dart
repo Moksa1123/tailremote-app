@@ -48,6 +48,7 @@ void main() {
       expect(s.size, MouseDockSize.normal);
       expect(s.cursor, CursorSize.large);
       expect(s.twoFingerPan, isFalse);
+      expect(s.tapAtFinger, isTrue);
       expect(s.isDefault, isFalse);
     });
 
@@ -91,6 +92,8 @@ void main() {
       expect(s.cursor, CursorSize.xlarge);
 
       await tester.scrollUntilVisible(find.text('TailRemote 原樣'), -100);
+      await tester.ensureVisible(find.text('TailRemote 原樣'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('TailRemote 原樣'));
       await tester.pump();
       expect(s.dock, MouseDockStyle.original);
@@ -101,6 +104,11 @@ void main() {
       await tester.tap(find.byKey(const Key('two-finger-pan')));
       await tester.pump();
       expect(s.twoFingerPan, isFalse);
+
+      await tester.scrollUntilVisible(find.byKey(const Key('tap-at-finger')), -100);
+      await tester.tap(find.byKey(const Key('tap-at-finger')));
+      await tester.pump();
+      expect(s.tapAtFinger, isFalse);
 
       await tester.scrollUntilVisible(reset, 100);
       await tester.tap(reset);
