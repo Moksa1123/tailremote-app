@@ -1308,14 +1308,26 @@ abstract class L10n {
   /// No description provided for @keyTypeHint.
   ///
   /// In zh, this message translates to:
-  /// **'在這裡打字再送出（可用中文輸入法）'**
+  /// **'輸入文字'**
   String get keyTypeHint;
+
+  /// No description provided for @keyTypeHelp.
+  ///
+  /// In zh, this message translates to:
+  /// **'可用中文輸入法，按送出才會傳到電腦'**
+  String get keyTypeHelp;
 
   /// No description provided for @keyEnterAfter.
   ///
   /// In zh, this message translates to:
   /// **'送出後按 Enter'**
   String get keyEnterAfter;
+
+  /// No description provided for @keyEnterKey.
+  ///
+  /// In zh, this message translates to:
+  /// **'Enter（有文字會先送出）'**
+  String get keyEnterKey;
 
   /// No description provided for @keySendText.
   ///

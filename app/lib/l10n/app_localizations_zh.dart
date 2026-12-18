@@ -686,10 +686,16 @@ class L10nZh extends L10n {
   String get keyBackspace => '退格鍵';
 
   @override
-  String get keyTypeHint => '在這裡打字再送出（可用中文輸入法）';
+  String get keyTypeHint => '輸入文字';
+
+  @override
+  String get keyTypeHelp => '可用中文輸入法，按送出才會傳到電腦';
 
   @override
   String get keyEnterAfter => '送出後按 Enter';
+
+  @override
+  String get keyEnterKey => 'Enter（有文字會先送出）';
 
   @override
   String get keySendText => '送出文字';

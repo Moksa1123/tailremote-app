@@ -21,15 +21,21 @@ class FakeRemoteInput implements RemoteInput {
   final strokes = <KeyStroke>[];
   final texts = <String>[];
 
+  /// 文字與按鍵混在一起的先後順序（例如「先送字、再按 Enter」）。
+  final order = <String>[];
+
   @override
   Future<bool> keys(List<KeyStroke> s) async {
     strokes.addAll(s);
+    order.addAll(s.map((k) => k.toString()));
     return true;
   }
 
   @override
   Future<bool> text(String t) async {
+    await Future<void>.delayed(const Duration(milliseconds: 20)); // 模擬 runJavaScript 比較慢：Enter 也不能搶先
     texts.add(t);
+    order.add('text:$t');
     return true;
   }
 
@@ -588,10 +594,83 @@ void main() {
       expect(find.text('修飾鍵只套用在鍵盤列上的按鍵；打字框送出的是純文字。'), findsOneWidget);
       await tester.enterText(find.byType(TextField), '你好 abc');
       await tester.tap(find.byTooltip('送出文字'));
-      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
       expect(input.texts, ['你好 abc']);
       expect(input.strokes, isEmpty);
     });
+
+    testWidgets('直式打字（§9.2-A/B）：頂列收起，畫面上只剩一顆鍵盤鈕，按它收起後頂列回來', (tester) async {
+      await open(tester);
+      expect(find.text('結束連線'), findsOneWidget);
+      await tester.tap(find.byTooltip('打字'));
+      await settle(tester);
+      expect(find.byType(TextField), findsOneWidget);
+      expect(find.text('結束連線'), findsNothing); // 頂列收起
+      expect(find.byIcon(Icons.keyboard_rounded), findsNothing); // 頂列那顆跟著不見
+      expect(find.byTooltip('收起鍵盤'), findsOneWidget); // 打字框左邊不再多一顆
+      await saveShot(tester, 'typing_portrait');
+      await tester.tap(find.byTooltip('收起鍵盤'));
+      await settle(tester);
+      expect(find.byType(TextField), findsNothing);
+      expect(find.text('結束連線'), findsOneWidget);
+    });
+
+    testWidgets('直式打字：系統返回把鍵盤收掉，打字框和頂列跟著復原（不卡在半開）', (tester) async {
+      await open(tester);
+      await tester.tap(find.byTooltip('打字'));
+      await settle(tester);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300 * 2.625);
+      await settle(tester);
+      tester.view.resetViewInsets();
+      await settle(tester);
+      expect(find.byType(TextField), findsNothing);
+      expect(find.text('結束連線'), findsOneWidget);
+    });
+
+    testWidgets('↵（§9.2-D）：沒字只按 Enter；有字先送字再按 Enter，順序不會反', (tester) async {
+      final input = await open(tester);
+      await tester.tap(find.byTooltip('打字'));
+      await settle(tester);
+      await tester.tap(find.byTooltip('Enter（有文字會先送出）'));
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(input.order, ['↓Enter', '↑Enter']);
+      input.order.clear();
+      await tester.enterText(find.byType(TextField), 'ls');
+      await tester.tap(find.byTooltip('Enter（有文字會先送出）'));
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(input.order, ['text:ls', '↓Enter', '↑Enter']);
+      expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
+      // 送出（手機鍵盤的送出鍵也一樣）：只送字、不按 Enter；空的不送
+      input.order.clear();
+      await tester.tap(find.byTooltip('送出文字'));
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(input.order, isEmpty);
+      await tester.enterText(find.byType(TextField), 'abc');
+      await tester.testTextInput.receiveAction(TextInputAction.send);
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(input.order, ['text:abc']);
+    });
+
+    for (final os in [HostOs.macos, HostOs.windows]) {
+      testWidgets('窄手機 320dp、字級 1.3、${os.name}：pill 與打字框不溢出，送出鈕完整在畫面內', (tester) async {
+        setSize(tester, const Size(320, 690));
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(harness(FakeRemoteInput(), keys: true, os: os, scale: 1.3));
+        await settle(tester);
+        if (os == HostOs.macos) {
+          expect(find.text('⌘'), findsOneWidget);
+          expect(find.text('Cmd'), findsOneWidget); // 符號下面的小字
+          expect(find.text('Opt'), findsOneWidget);
+        }
+        await tester.tap(find.byTooltip('打字'));
+        await settle(tester);
+        expect(tester.takeException(), isNull);
+        final send = tester.getRect(find.byTooltip('送出文字'));
+        expect(send.right, lessThanOrEqualTo(320 - Space.xs));
+        expect(tester.getRect(pill).height, KeyPill.barHeight);
+        await saveShot(tester, 'typing_320_${os.name}');
+      });
+    }
 
     group('方向盤', () {
       Finder up() => find.bySemanticsLabel('上方向鍵');

@@ -68,6 +68,9 @@ String modName(Mod m, HostOs? os) => switch (m) {
   },
 };
 
+/// Mac 修飾鍵在 pill 裡符號下面的小字（§9.2-F）。
+const macModCaption = {Mod.ctrl: 'Ctrl', Mod.alt: 'Opt', Mod.shift: 'Shift', Mod.meta: 'Cmd'};
+
 /// 報讀用的完整名稱（符號鍵不能只念符號）。
 String modSpoken(Mod m, HostOs? os) => switch (m) {
   Mod.ctrl => 'Control',
@@ -344,6 +347,20 @@ class _ModKeyState extends State<ModKey> {
       builder: (context, _) {
         final s = widget.modifiers.of(widget.mod);
         Widget text = ExcludeSemantics(child: Text(modName(widget.mod, widget.os))); // 報讀念完整名稱
+        // Mac 的 ⌃⌥⌘ 單看符號很多人不認得，⌃ 又小得像 ^：pill 裡符號放大、下面加一行小字（§9.2-F）。
+        // 整顆仍是 48×48，放不下就一起縮小，pill 不會變高。
+        final caption = widget.compact && widget.os == HostOs.macos ? macModCaption[widget.mod] : null;
+        if (caption != null) {
+          text = ExcludeSemantics(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(modName(widget.mod, widget.os), style: const TextStyle(fontSize: 20, height: 1.1)),
+                Text(caption, style: const TextStyle(fontSize: 11, height: 1.1)),
+              ],
+            ),
+          );
+        }
         if (widget.compact) text = FittedBox(fit: BoxFit.scaleDown, child: text);
         const size = Size(Sizes.touchTarget, Sizes.touchTarget);
         final pad = EdgeInsets.symmetric(horizontal: widget.compact ? Space.xs : Space.m);

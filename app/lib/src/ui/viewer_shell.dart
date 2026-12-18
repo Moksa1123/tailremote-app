@@ -552,8 +552,9 @@ class ViewerShellState extends State<ViewerShell> with WidgetsBindingObserver {
       onShortcuts: widget.onShortcuts,
       dpadOpen: _dpad,
       onDpad: toggleDpad,
-      onKeyboard: _openTyping,
+      onKeyboard: _typing ? _closeTyping : _openTyping,
       onMore: _more,
+      typing: _typing,
     );
     Widget bottomPill() => Padding(
       padding: EdgeInsets.fromLTRB(
@@ -564,7 +565,8 @@ class ViewerShellState extends State<ViewerShell> with WidgetsBindingObserver {
       ),
       child: pill(Axis.horizontal),
     );
-    final composer = Composer(onText: _sendText, onClose: _closeTyping, modifiers: modifiers);
+    // 直式有 pill 的 ⌨ 可以收，打字框就不放收起鈕（§9.2-B）。
+    final composer = Composer(onText: _sendText, onClose: _closeTyping, modifiers: modifiers, showClose: !(portrait && _showKeys));
 
     final Widget body;
     if (!_phone) {
@@ -578,7 +580,8 @@ class ViewerShellState extends State<ViewerShell> with WidgetsBindingObserver {
     } else if (portrait) {
       body = Column(
         children: [
-          _portraitBar(context),
+          // 打字時收起頂列，把高度還給遠端畫面（§9.2-A）；收鍵盤後回來。
+          if (_typing) SizedBox(height: mq.viewPadding.top) else _portraitBar(context),
           Expanded(child: stage),
           if (_typing) composer,
           if (_showKeys) bottomPill(),

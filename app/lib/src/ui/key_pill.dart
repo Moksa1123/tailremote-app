@@ -23,6 +23,63 @@ Future<void> sendKey(Modifiers m, String code, Future<void> Function(KeyCombo) o
   await onCombo(combo);
 }
 
+/// 鍵盤上的「倒 T」方向鍵小圖（上一顆、下排三顆）。Material 的十字箭頭看起來像「移動」（§9.2-G）。
+class ArrowKeysIcon extends StatelessWidget {
+  const ArrowKeysIcon({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = IconTheme.of(context);
+    final s = t.size ?? 24;
+    return SizedBox.square(dimension: s, child: CustomPaint(painter: _ArrowKeysPainter(t.color ?? Colors.white)));
+  }
+}
+
+class _ArrowKeysPainter extends CustomPainter {
+  _ArrowKeysPainter(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final u = size.width / 24;
+    final key = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6 * u;
+    final arrow = Paint()..color = color;
+    const k = 6.6; // 一顆鍵的邊長（24 格裡）
+    void cap(double x, double y, double turns) {
+      final r = Rect.fromLTWH(x * u, y * u, k * u, k * u);
+      canvas.drawRRect(RRect.fromRectAndRadius(r, Radius.circular(1.4 * u)), key);
+      final c = r.center;
+      canvas.save();
+      canvas.translate(c.dx, c.dy);
+      canvas.rotate(turns * 3.14159265 * 2);
+      canvas.drawPath(
+        Path()
+          ..moveTo(0, -1.6 * u)
+          ..lineTo(1.6 * u, 0.9 * u)
+          ..lineTo(-1.6 * u, 0.9 * u)
+          ..close(),
+        arrow,
+      );
+      canvas.restore();
+    }
+
+    const gap = 0.9;
+    const row2 = 12 + gap / 2;
+    const row1 = row2 - k - gap;
+    const left = (24 - 3 * k - 2 * gap) / 2;
+    cap(left + k + gap, row1, 0); // 上
+    cap(left, row2, -0.25); // 左
+    cap(left + k + gap, row2, 0.5); // 下
+    cap(left + 2 * (k + gap), row2, 0.25); // 右
+  }
+
+  @override
+  bool shouldRepaint(_ArrowKeysPainter old) => old.color != color;
+}
+
 /// pill 裡的文字鍵（Esc、Tab）。
 class PillKey extends StatelessWidget {
   const PillKey({super.key, required this.label, required this.onPressed, this.compact = false});
@@ -57,7 +114,11 @@ class KeyPill extends StatelessWidget {
     required this.onDpad,
     required this.onKeyboard,
     required this.onMore,
+    this.typing = false,
   });
+
+  /// 打字框開著：⌨ 變成「收起鍵盤」（打字時畫面上只留這一顆鍵盤鈕，§9.2-B）。
+  final bool typing;
 
   final Axis axis;
   final HostOs? os;
@@ -93,11 +154,17 @@ class KeyPill extends StatelessWidget {
       PillKey(label: 'Tab', onPressed: () => sendKey(modifiers, 'Tab', onCombo)),
       Semantics(
         expanded: dpadOpen,
-        child: IconButton(tooltip: l.keyDpad, isSelected: dpadOpen, onPressed: onDpad, icon: const Icon(Icons.open_with_rounded)),
+        child: IconButton(tooltip: l.keyDpad, isSelected: dpadOpen, onPressed: onDpad, icon: const ArrowKeysIcon()),
       ),
       IconButton(tooltip: l.keyMore, onPressed: onMore, icon: const Icon(Icons.more_horiz_rounded)),
     ];
-    final keyboard = IconButton(tooltip: l.keyShowKeyboard, onPressed: onKeyboard, icon: const Icon(Icons.keyboard_rounded));
+    final keyboard = IconButton(
+      tooltip: typing ? l.keyHideKeyboard : l.keyShowKeyboard,
+      isSelected: typing,
+      onPressed: onKeyboard,
+      icon: const Icon(Icons.keyboard_rounded),
+      selectedIcon: const Icon(Icons.keyboard_hide_rounded),
+    );
     final divider = compact
         ? Divider(height: 1, indent: Space.s, endIndent: Space.s, color: c.outlineVariant)
         : VerticalDivider(width: 1, indent: Space.s, endIndent: Space.s, color: c.outlineVariant);
@@ -133,9 +200,12 @@ class KeyPill extends StatelessWidget {
 
 /// 按 ⌨ 才出現的打字框：文字框、送出後按 Enter、送出、收起鍵盤。
 class Composer extends StatefulWidget {
-  const Composer({super.key, required this.onText, required this.onClose, this.modifiers});
+  const Composer({super.key, required this.onText, required this.onClose, this.modifiers, this.showClose = true});
   final Future<bool> Function(String text, {required bool enter}) onText;
   final VoidCallback onClose;
+
+  /// 直式有 pill 的 ⌨ 可以收，這裡就不再放一顆（§9.2-B）；橫式 pill 收起時才放。
+  final bool showClose;
 
   /// 修飾鍵開著時提醒：打字框送的是純文字，不套修飾鍵（補充 §5-1）。
   final Modifiers? modifiers;
@@ -146,7 +216,7 @@ class Composer extends StatefulWidget {
 
 class _ComposerState extends State<Composer> {
   final _text = TextEditingController();
-  bool _enterAfter = false;
+  bool _busy = false;
 
   @override
   void dispose() {
@@ -154,9 +224,19 @@ class _ComposerState extends State<Composer> {
     super.dispose();
   }
 
-  Future<void> _send() async {
-    final ok = await widget.onText(_text.text, enter: _enterAfter);
-    if (ok) _text.clear();
+  /// 送出：只送文字。↵：有字先送字、再按 Enter；沒字就只按 Enter（§9.2-D）。
+  /// 取 controller 全文（含輸入法還在組字的部分），依序 await，Enter 不會比文字先到。
+  Future<void> _send({bool enter = false}) async {
+    if (_busy) return;
+    final text = _text.text;
+    if (text.isEmpty && !enter) return;
+    _busy = true;
+    try {
+      final ok = await widget.onText(text, enter: enter);
+      if (ok && text.isNotEmpty) _text.clear();
+    } finally {
+      _busy = false;
+    }
   }
 
   @override
@@ -187,26 +267,28 @@ class _ComposerState extends State<Composer> {
                 ),
               Row(
                 children: [
-                  IconButton(tooltip: l.keyHideKeyboard, onPressed: widget.onClose, icon: const Icon(Icons.keyboard_hide_rounded)),
+                  if (widget.showClose)
+                    IconButton(tooltip: l.keyHideKeyboard, onPressed: widget.onClose, icon: const Icon(Icons.keyboard_hide_rounded))
+                  else
+                    const SizedBox(width: Space.xs),
                   Expanded(
-                    child: TextField(
-                      controller: _text,
-                      autofocus: true,
-                      minLines: 1,
-                      maxLines: 3,
-                      textInputAction: TextInputAction.send,
-                      decoration: InputDecoration(isDense: true, hintText: l.keyTypeHint),
-                      onSubmitted: (_) => _send(),
+                    child: Semantics(
+                      hint: l.keyTypeHelp,
+                      child: TextField(
+                        controller: _text,
+                        autofocus: true,
+                        minLines: 1,
+                        maxLines: 3,
+                        textInputAction: TextInputAction.send,
+                        decoration: InputDecoration(isDense: true, hintText: l.keyTypeHint, hintMaxLines: 1),
+                        onSubmitted: (_) => _send(),
+                      ),
                     ),
                   ),
                   const SizedBox(width: Space.xs),
-                  IconButton.outlined(
-                    tooltip: l.keyEnterAfter,
-                    isSelected: _enterAfter,
-                    onPressed: () => setState(() => _enterAfter = !_enterAfter),
-                    icon: const Icon(Icons.keyboard_return_rounded),
-                  ),
+                  IconButton.outlined(tooltip: l.keyEnterKey, onPressed: () => _send(enter: true), icon: const Icon(Icons.keyboard_return_rounded)),
                   IconButton.filled(tooltip: l.keySendText, onPressed: _send, icon: const Icon(Icons.send_rounded)),
+                  const SizedBox(width: Space.xs),
                 ],
               ),
             ],
